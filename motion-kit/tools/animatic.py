@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Cut the animatic from rendered assets with one ffmpeg call.
 
-    python3 tools/animatic.py [out/animatic.mp4]
+    python3 tools/animatic.py [--speed 1.2] [--music out/music/bed.wav] [out/animatic.mp4]
 
 Picture follows the director's sheet (director/index.html): A-roll is the talking avatar
 rendered against the trailer voice (out/broll/aroll-avatar_trailer.mp4, voice time = video
 time), B-roll comes from out/broll, shots 4 and 12 are 50/50 with the split cards on top.
 Overlay hits, the frame and the captions go on top, and the trailer voice is the soundtrack.
-No music or sound effects yet.
+With --speed the picture and voice play faster (voice pitch kept). With --music the bed is
+laid under the sped-up cut: ducked under the voice, out for "So go again", back bigger on the
+staircase, faded at the end.
 """
 import subprocess, sys, os
 
@@ -37,13 +39,18 @@ SHOTS = [
 ]
 HITS = [('ovl-03-sparkle-dissolve.mov', 7.2), ('ovl-03-sparkle-dissolve.mov', 12.7),
         ('ovl-04-light-sweep.mov', 15.45), ('ovl-04-light-sweep.mov', 20.45)]
-CAPS = [('c01', 0, 1.3), ('c02', 1.3, 3.6), ('c03', 3.6, 4.8), ('c04a', 4.8, 5.9), ('c04b', 5.9, 7.4),
-        ('c05', 7.4, 8.9), ('c06', 9.8, 11.2), ('c07', 11.2, 12.9), ('c08', 12.9, 14.0), ('c09', 14.0, 15.9),
-        ('c10', 15.9, 17.0), ('c11', 17.0, 18.6), ('c12', 18.6, 20.05), ('c13', 20.9, 22.3),
+# on-camera-only shots use the 'f' captions, set just under the chin for that shot's zoom
+CAPS = [('c01f', 0, 1.3), ('c02', 1.3, 3.6), ('c03', 3.6, 4.8), ('c04a', 4.8, 5.9), ('c04b', 5.9, 7.4),
+        ('c05f', 7.4, 8.9), ('c06', 9.8, 11.2), ('c07', 11.2, 12.9), ('c08f', 12.9, 14.0), ('c09', 14.0, 15.9),
+        ('c10f', 15.9, 17.0), ('c11', 17.0, 18.6), ('c12', 18.6, 20.05), ('c13f', 20.9, 22.3),
         ('c14a', 22.3, 23.4), ('c14b', 23.4, 25.7), ('c15', 26.0, 28.7)]
 
 
-def main(out):
+MUSIC_OUT, MUSIC_BACK = 20.45, 25.7  # timeline seconds (before speed-up): music drops out, comes back
+
+
+def main(out, speed=1.0, music=None):
+    TO = T / speed
     inputs, f = [], []
 
     def inp(*args):
@@ -84,12 +91,24 @@ def main(out):
         n = inp('-loop', '1', '-t', f'{T}', '-i', f'{O}/overlays/cap-{c}.png')
         f.append(f"[{last}][{n}:v]overlay=enable='between(t,{a},{b - 0.001})':shortest=1[k{j}]")
         last = f'k{j}'
-    f.append(f'[{last}]format=yuv420p[vout]')
+    f.append(f'[{last}]setpts=PTS/{speed},fps=30,format=yuv420p[vout]')
     a = inp('-i', VOICE)
-    f.append(f'[{a}:a]apad[aout]')
+    f.append(f'[{a}:a]atempo={speed},apad,aresample=48000,aformat=channel_layouts=stereo[vo]')
+    if music:
+        m = inp('-stream_loop', '-1', '-i', music)
+        o, b = MUSIC_OUT / speed, MUSIC_BACK / speed
+        vol = f"if(between(t,{o:.3f},{b:.3f}),0,if(gte(t,{b:.3f}),2.2,1))"
+        f.append(f'[{m}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{TO:.3f},'
+                 f'loudnorm=I=-26:TP=-3,aresample=48000,volume=0.9,'
+                 f"volume='{vol}':eval=frame,afade=t=in:d=0.4,afade=t=out:st={TO - 1.6:.3f}:d=1.6[mus]")
+        f.append('[vo]asplit=2[vo1][key]')
+        f.append('[mus][key]sidechaincompress=threshold=0.04:ratio=5:attack=15:release=250[duck]')
+        f.append('[vo1][duck]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.89[aout]')
+    else:
+        f.append('[vo]anull[aout]')
 
     cmd = ['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(f),
-           '-map', '[vout]', '-map', '[aout]', '-t', f'{T}', '-r', '30',
+           '-map', '[vout]', '-map', '[aout]', '-t', f'{TO:.3f}', '-r', '30',
            '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p',
            '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out]
     subprocess.run(cmd, check=True)
@@ -97,4 +116,10 @@ def main(out):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else f'{O}/animatic.mp4')
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('out', nargs='?', default=f'{O}/animatic.mp4')
+    ap.add_argument('--speed', type=float, default=1.0)
+    ap.add_argument('--music')
+    a = ap.parse_args()
+    main(a.out, a.speed, a.music)
