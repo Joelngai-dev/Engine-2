@@ -137,7 +137,7 @@ export default async function (params) {
   const faceScreen = new THREE.Vector2(person.position.x + (LM.face[0] / iw - 0.5) * PW, person.position.y + (0.5 - LM.face[1] / ih) * PH);
 
   // ---- performance, derived from the speech ----
-  const DUR = LEAD + sp.duration + 0.7;
+  const DUR = LEAD + sp.duration + +(params.get("tail") || 0.7);
   const env = (ts) => {
     const f = ts * sp.fps; if (f < 0 || f >= sp.env.length - 1) return 0;
     const i = Math.floor(f); return lerp(sp.env[i], sp.env[i + 1], f - i);
