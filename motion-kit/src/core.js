@@ -275,3 +275,27 @@ export function glowTexture(stops = [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(25
 export function overlayRenderer(renderer, scene, camera) {
   return (t) => { renderer.render(scene, camera); };
 }
+
+// 50/50 split screen: an opaque studio backdrop fills the top half and everything drawn
+// between begin() and end() is clipped to it. The bottom half stays transparent for the A-roll.
+export function makeSplitTop(renderer) {
+  const tex = canvasTexture(W, H / 2, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h * 0.5, 40, w / 2, h * 0.5, 760);
+    g.addColorStop(0, '#14308f'); g.addColorStop(0.5, '#0a1844'); g.addColorStop(1, '#04060c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(120,150,255,0.10)';
+    for (let y = 24; y < h; y += 48) for (let x = 24; x < w; x += 48) { ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+  });
+  const scene = new THREE.Scene();
+  const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, -10, 10);
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(W, H / 2), new THREE.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false }));
+  bg.position.y = H / 4; scene.add(bg);
+  return {
+    begin() {
+      renderer.autoClear = false; renderer.setScissorTest(false); renderer.clear();
+      renderer.setScissor(0, H / 2, W, H / 2); renderer.setScissorTest(true);
+      renderer.render(scene, cam); renderer.clearDepth();
+    },
+    end() { renderer.setScissorTest(false); },
+  };
+}

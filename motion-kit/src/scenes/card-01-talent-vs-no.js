@@ -1,7 +1,7 @@
 // Transparent illustration card: YOU vs TOP 1%. Talent bars land level; then the
 // "times told NO" bars split — 3 vs 147. Tilts in and out in 3D.
 // Options: --args "a=TALENT&b=TIMES TOLD NO&you=3&top=147"
-import { THREE, W, H, HEX, range, ease, lerp, makeRenderer, pxCamera, roundRect, font } from '../core.js';
+import { THREE, W, H, HEX, range, ease, lerp, makeRenderer, pxCamera, roundRect, font, makeSplitTop } from '../core.js';
 
 export default async function (params) {
   const A = params.get('a') || 'TALENT';
@@ -17,7 +17,9 @@ export default async function (params) {
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
   const card = new THREE.Mesh(new THREE.PlaneGeometry(canvas.width, canvas.height), mat);
-  card.position.y = H * 0.2; scene.add(card);
+  const SPLIT = params.get('split') === '1';
+  const split = SPLIT ? makeSplitTop(renderer) : null;
+  card.position.y = SPLIT ? H * 0.25 : H * 0.2; scene.add(card);
 
   const label = (txt, x, y, size, col, align = 'left', w = 800) => {
     ctx.font = font(size, 900); ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y, w);
@@ -81,7 +83,7 @@ export default async function (params) {
       mat.opacity = ease.outCubic(range(t, 0, 0.25)) * (1 - kout);
       const pop = Math.exp(-Math.max(0, t - 1.9) * 10) * (t >= 1.9 ? 1 : 0);
       card.scale.setScalar(1 + pop * 0.04);
-      renderer.render(scene, cam);
+      if (split) { split.begin(); renderer.render(scene, cam); split.end(); } else renderer.render(scene, cam);
     },
   };
 }

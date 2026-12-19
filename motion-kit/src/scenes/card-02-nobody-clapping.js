@@ -2,7 +2,7 @@
 // A post card sits at 14 views · 0 likes · 0 comments, gets stamped POSTED ANYWAY,
 // then gets pushed back as the next one (#88) slides in, already uploading.
 // Options: --args "n=87&views=14"
-import { THREE, W, H, HEX, range, ease, lerp, makeRenderer, pxCamera, roundRect, font } from '../core.js';
+import { THREE, W, H, HEX, range, ease, lerp, makeRenderer, pxCamera, roundRect, font, makeSplitTop } from '../core.js';
 
 function heart(ctx, x, y, s) {
   ctx.beginPath(); ctx.moveTo(x, y + s * 0.3);
@@ -77,7 +77,9 @@ export default async function (params) {
     ctx.font = font(36, 900); ctx.fillStyle = HEX.white; ctx.fillText('again.', 330, 340);
   });
 
-  const DUR = 3.4, Y = H * 0.2;
+  const SPLIT = params.get('split') === '1';
+  const split = SPLIT ? makeSplitTop(renderer) : null;
+  const DUR = 3.4, Y = SPLIT ? H * 0.25 - 40 : H * 0.2;
   return {
     duration: DUR, alpha: true, canvas: renderer.domElement,
     render(t) {
@@ -98,7 +100,7 @@ export default async function (params) {
       card88.mesh.renderOrder = 2;
       const exitTilt = ease.inCubic(kout);
       card88.mesh.rotation.x += exitTilt * 1.1; card87.mesh.rotation.x += exitTilt * 1.1;
-      renderer.render(scene, cam);
+      if (split) { split.begin(); renderer.render(scene, cam); split.end(); } else renderer.render(scene, cam);
     },
   };
 }

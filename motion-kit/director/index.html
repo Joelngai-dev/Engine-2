@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Top 1% short director's sheet</title>
-<meta name="claude:search" content="Director's sheet for a 21-second vertical motivational short: the spoken script with delivery notes, a 13-shot storyboard with frames, a timeline of A-roll, B-roll, overlays and captions, A-roll shooting setup, edit rules, sound cues and export specs. Dark studio look with yellow captions and blue light, like a shot list or production bible.">
+<meta name="claude:search" content="Director's sheet for a 29-second vertical motivational short with a deep trailer-narrator voiceover: the script with delivery notes, the voice take, a 13-shot storyboard with frames including two 50/50 split-screen shots, a timeline of A-roll, B-roll, overlays and captions, A-roll shooting setup, edit rules, sound cues and export specs. Dark studio look with yellow captions and blue light, like a shot list or production bible.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .trk>span{font-size:13px;color:var(--dim);text-align:right}
 .lane{position:relative;height:40px;background:#080c18;border-radius:8px}
 .seg{position:absolute;top:0;bottom:0;border-radius:6px;font:700 13px/1.1 Inter;padding:4px 6px;overflow:hidden;color:#0b0b10;border:1px solid #04060c}
-.seg.a{background:#6f86c9}.seg.b{background:var(--y)}.seg.o{background:var(--c)}.seg.k{background:#fff}.seg.cp{background:#2b3557}.seg.cp:nth-child(even){background:#46557f}
+.seg.a{background:#6f86c9}.seg.sp{background:linear-gradient(#fff 50%,#6f86c9 50%)}.seg.b{background:var(--y)}.seg.o{background:var(--c)}.seg.k{background:#fff}.seg.cp{background:#2b3557}.seg.cp:nth-child(even){background:#46557f}
 .ticks{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px}
 .ticks div{position:relative;height:18px;font-size:12px;color:var(--dim)}
 .ticks i{position:absolute;font-style:normal;transform:translateX(-50%)}
@@ -97,26 +97,26 @@ footer{color:var(--dim);font-size:14px}
 <header class="band hero">
   <div class="wrap">
     <h1>The top 1% isn't smarter than you</h1>
-    <p class="lede">Director's sheet for your 21-second vertical short. You talk to camera in a dark blue studio. On every second line it cuts to a 3D B-roll shot, and yellow captions run the whole way through.</p>
+    <p class="lede">Director's sheet for your 29-second vertical short. A deep trailer-narrator voice carries it. You're on camera in a dark blue studio, it cuts to a 3D B-roll shot on every second line, two shots go 50/50 with a card on top, and yellow captions run the whole way through.</p>
     <div class="facts">
-      <div>21.5 s<small>running time</small></div>
+      <div>28.7 s<small>running time</small></div>
       <div>7 lines<small>59 spoken words</small></div>
-      <div>13 shots<small>7 A-roll, 6 B-roll</small></div>
-      <div>2 cards<small>plus 4 overlay hits</small></div>
+      <div>13 shots<small>5 A-roll, 2 split, 6 B-roll</small></div>
+      <div>24.8 s<small>trailer voice</small></div>
     </div>
-    <div class="todo"><b>What you do:</b> shoot the 7 lines to camera with the setup in "Shoot the A-roll", then cut them against the timeline below. Every other asset is already rendered in <code>motion-kit/out/</code>.</div>
+    <div class="todo"><b>What you do:</b> film your A-roll lip-syncing to the trailer voice (play it in an earpiece) using the setup in "Shoot the A-roll", then cut it against the timeline below. The voice and every other asset are already in <code>motion-kit/out/</code>.</div>
   </div>
 </header>
 <div class="strip" id="strip" aria-label="Storyboard, 13 shots in order"></div>
 
 <nav class="nav" aria-label="Sections">
-  <a href="#script">Script</a><a href="#timeline">Timeline</a><a href="#shots">Shot list</a><a href="#shoot">Shoot the A-roll</a><a href="#edit">Edit</a><a href="#sound">Sound</a><a href="#export">Export</a><a href="#assets">Assets</a>
+  <a href="#script">Script</a><a href="#voice">Voice</a><a href="#timeline">Timeline</a><a href="#shots">Shot list</a><a href="#shoot">Shoot the A-roll</a><a href="#edit">Edit</a><a href="#sound">Sound</a><a href="#export">Export</a><a href="#assets">Assets</a>
 </nav>
 
 <section class="band" id="script">
   <div class="wrap">
     <h2>Your script: seven lines, about three words a second</h2>
-    <p>It keeps the reference video's beats: rejection, boredom, feedback, failing 20 times, keep going. The words are new, and it ends on a line that's yours. Timings assume a brisk read, so cut to your real takes.</p>
+    <p>It keeps the reference video's beats: rejection, boredom, feedback, failing 20 times, keep going. The words are new, and it ends on a line that's yours. Timings come from the trailer voice, word by word.</p>
     <div class="lines" id="lines"></div>
     <div class="row"><button id="copy" type="button">Copy script</button><span class="note" id="copied" aria-live="polite"></span></div>
     <div class="alts">
@@ -127,15 +127,34 @@ footer{color:var(--dim);font-size:14px}
   </div>
 </section>
 
-<section class="band alt" id="timeline">
+<section class="band alt" id="voice">
   <div class="wrap">
-    <h2>Timeline: B-roll lands on the stressed word, A-roll carries the rest</h2>
-    <div class="tl"><div class="in" id="tl"></div></div>
-    <div class="key"><span><i style="background:#6f86c9"></i>A-roll (you)</span><span><i style="background:var(--y)"></i>B-roll</span><span><i style="background:#fff"></i>Card</span><span><i style="background:var(--c)"></i>Overlay hit (sparkle at 5.7 and 8.9, light sweep at 10.87 and 15.27)</span><span><i style="background:#46557f"></i>Caption card (15 in all, text in the shot list)</span></div>
+    <h2>Voice: a deep trailer narrator, made with Qwen3-TTS</h2>
+    <div class="cols">
+      <section><h3>The take</h3><p class="big">84 Hz, 24.8 s</p><ul>
+        <li><code>out/voice/trailer_vo.mp3</code> (also <code>trailer_vo_take21.wav</code>, 48 kHz): the pick. It's the deepest of three takes, with clean pauses between sentences.</li>
+        <li>Alternatives: <code>take7</code> (22.8 s, quicker, 91 Hz) and <code>take88</code> (28.2 s, slowest, lighter at 104 Hz).</li>
+        <li>Every word was checked with a transcript. All three takes say the script exactly.</li>
+      </ul></section>
+      <section><h3>How it was made</h3><ul>
+        <li>Model: Qwen3-TTS-12Hz-1.7B-VoiceDesign (open weights, run locally, no credits).</li>
+        <li>Voice prompt: "Deep, resonant, gravelly male movie-trailer narrator. Very low pitch, slow and deliberate, dramatic weight on key words, short tense pauses between sentences, intense and commanding, cinematic gravitas, close-mic."</li>
+        <li>Finish: trimmed, low-end lift at 110 Hz, presence at 3.2 kHz, compression, a short slap echo, −14 LUFS.</li>
+        <li>Word timings are in <code>out/voice/trailer_vo.json</code>. The talking-photo A-roll can be driven from the same file.</li>
+      </ul></section>
+    </div>
   </div>
 </section>
 
-<section class="band" id="shots">
+<section class="band" id="timeline">
+  <div class="wrap">
+    <h2>Timeline: B-roll lands on the stressed word, A-roll carries the rest</h2>
+    <div class="tl"><div class="in" id="tl"></div></div>
+    <div class="key"><span><i style="background:#6f86c9"></i>A-roll (you)</span><span><i style="background:var(--y)"></i>B-roll</span><span><i style="background:linear-gradient(#fff 50%,#6f86c9 50%)"></i>50/50 split</span><span><i style="background:#fff"></i>Card</span><span><i style="background:var(--c)"></i>Overlay hit (sparkle at 7.2 and 12.7, light sweep at 15.45 and 20.45)</span><span><i style="background:#46557f"></i>Caption card (17 in all, text in the shot list)</span></div>
+  </div>
+</section>
+
+<section class="band alt" id="shots">
   <div class="wrap">
     <h2>Shot list</h2>
     <p class="note">The frames are from the rendered assets. A-roll frames show the stand-in silhouette where you'll be.</p>
@@ -143,7 +162,7 @@ footer{color:var(--dim);font-size:14px}
   </div>
 </section>
 
-<section class="band alt" id="shoot">
+<section class="band" id="shoot">
   <div class="wrap">
     <h2>Shoot the A-roll: one phone, three lights, a dark room</h2>
     <p>The B-roll is all deep blue, black and yellow. Light yourself the same way and the cuts look like one world.</p>
@@ -163,44 +182,43 @@ footer{color:var(--dim);font-size:14px}
       </ul></section>
       <section><h3>Wardrobe and sound</h3><ul>
         <li>Dark plain top, navy or black jacket. No logos, fine stripes or white shirts, which glow under the grade.</li>
-        <li>Lav mic clipped mid-chest, or a recorder 30 cm out of frame. A room with curtains or a sofa sounds better than a bare one.</li>
-        <li>Record 10 s of silence ("room tone") for the editor.</li>
-        <li>If sound is recorded separately, clap once on camera at the start.</li>
+        <li>No mic needed: the trailer voice replaces your sound. Want your own voice instead? Use a lav mic mid-chest in a soft room and re-time the cut to your read.</li>
+        <li>Clap once on camera at the start of each pass, on the first beat of the voice, to sync it.</li>
       </ul></section>
       <section><h3>Takes to get</h3><ul>
-        <li><b>Run-through ×3:</b> the whole script, start to finish, for rhythm.</li>
-        <li><b>Each line ×3:</b> neutral, punchy, quiet. Pause 2 s between lines and don't restart mid-line; the editor cuts the best one.</li>
-        <li><b>Line 7 tail:</b> after "clapping", hold eye contact for a full second.</li>
+        <li><b>Lip-sync to the voice:</b> play <code>trailer_vo.mp3</code> in one earpiece and mouth along, 3 full passes. Mouth the words clearly; your own sound isn't used.</li>
+        <li><b>Shots 4 and 12:</b> frame chest-up and centred. They fill only the bottom half of the screen, so stay still and keep your head in the middle.</li>
+        <li><b>Line 7 tail:</b> after "clapping", hold eye contact for about a second (to 25.7 s).</li>
         <li><b>Listening face, 10 s:</b> small nods and blinks, no words. Spare cutaway.</li>
       </ul></section>
     </div>
   </div>
 </section>
 
-<section class="band" id="edit">
+<section class="band alt" id="edit">
   <div class="wrap">
     <h2>Edit: hard cuts, no air, a punch-in on every return</h2>
     <div class="cols">
       <section><h3>Pace</h3><ul>
         <li>Remove every breath. No more than 2 frames of silence between words.</li>
-        <li>Each time you cut back to A-roll, change the zoom: 100 → 115 → 100 → 125 → 110 → 130 → 100%. Hard cuts, no zoom animation.</li>
+        <li>Each time you cut back to full-frame A-roll, change the zoom: 100 → 100 → 125 → 110 → 130%. Hard cuts, no zoom animation.</li>
         <li>B-roll goes in on the stressed word and stays 1–3 s.</li>
-        <li>If your read runs longer, lengthen the A-roll shots and keep the B-roll lengths.</li>
+        <li>Lay the voice first and cut picture to it. The timings on this page are from the voice.</li>
       </ul></section>
       <section><h3>Layers, top to bottom</h3><ul>
         <li>Captions</li>
         <li><code>ovl-05-frame.png</code>: rounded window, on for the whole video</li>
-        <li>Cards and overlay hits (alpha .mov)</li>
+        <li>Split cards (top half opaque, bottom half transparent) and overlay hits (alpha .mov)</li>
         <li>A-roll / B-roll</li>
       </ul>
-      <p class="note" style="margin-top:8px">While a card is up (shots 4 and 12), slide the A-roll down about 22% so your eyes sit just under the card, and drop captions to 75% height.</p></section>
+      <p class="note" style="margin-top:8px">Shots 4 and 12 are 50/50. Put the <code>_split.mov</code> on top: it fills the top half with the card on its own blue backdrop. Scale and move your A-roll so you fill the bottom half, chest-up, face centred. Captions sit on the centre line.</p></section>
       <section><h3>Captions</h3>
         <div class="capdemo"><span>SO GO AGAIN.</span></div>
         <ul>
           <li>Montserrat Black, 74 px on a 1080-wide frame, yellow #FFD60A, thick black stroke and a soft shadow.</li>
-          <li>Centred at 53% height, two lines at most, 2–5 words per card. They pop on with no fade.</li>
-          <li>Clear all captions when the gold tick lands in shot 10, so the payoff reads.</li>
-          <li>Pre-rendered PNGs are in <code>out/overlays/cap-c01…c15.png</code>, or set them in your editor.</li>
+          <li>Centred at 53% height, two lines at most, 2–5 words per card. On the 50/50 shots they sit on the centre line (50%). They pop on with no fade.</li>
+          <li>No caption during the pause in shot 6, so the counter reads. Clear all captions when the gold tick lands in shot 10 (20.05 s).</li>
+          <li>Pre-rendered PNGs are in <code>out/overlays/cap-*.png</code>, or set them in your editor.</li>
         </ul></section>
       <section><h3>Colour</h3><ul>
         <li>Blacks down to near-black blue (#04060C). Push shadows blue, keep skin warm.</li>
@@ -211,16 +229,16 @@ footer{color:var(--dim);font-size:14px}
   </div>
 </section>
 
-<section class="band alt" id="sound">
+<section class="band" id="sound">
   <div class="wrap">
     <h2>Sound: quiet pulse, hits on every visual beat, silence before "So go again"</h2>
     <div class="cols">
       <section><h3>Music</h3>
         <p class="big">95–110 BPM</p>
         <ul>
-          <li>Dark, minimal and driving: a low pulse, sparse piano or synth, sub bass. No vocals.</li>
+          <li>Dark trailer bed: low pulse, sparse piano or synth, sub bass, a big hit at the end. No vocals.</li>
           <li>Under the voice, set music about 10 dB lower (around −24 LUFS against a −14 voice).</li>
-          <li>Cut the music to nothing at 15.2 s, so "So go again" plays dry. Bring it back bigger at 18.3 s on the staircase.</li>
+          <li>Cut the music to nothing at 20.45 s, so "So go again" plays dry. Bring it back bigger at 25.7 s on the staircase.</li>
           <li>Pick a track from the app's licensed library (TikTok or Instagram) so it's cleared.</li>
         </ul></section>
       <section><h3>Effects cue list</h3><div class="cue" id="sfx"></div></section>
@@ -228,14 +246,14 @@ footer{color:var(--dim);font-size:14px}
   </div>
 </section>
 
-<section class="band" id="export">
+<section class="band alt" id="export">
   <div class="wrap">
     <h2>Export and post</h2>
     <div class="cols">
       <section><h3>File</h3><ul>
         <li>1080 × 1920, 30 fps, H.264 High, 12–20 Mbps</li>
         <li>AAC 48 kHz, 320 kbps; voice at −14 LUFS integrated, peaks under −1 dBTP</li>
-        <li>About 21–22 s. The staircase loops cleanly, so the end runs straight into the replay.</li>
+        <li>About 28.7 s. The staircase loops cleanly, so the end runs straight into the replay.</li>
       </ul></section>
       <section><h3>Safe zones</h3><ul>
         <li>Keep all text out of the bottom 18% and the right 12%, where the app's buttons and caption sit, and out of the top 8%.</li>
@@ -246,12 +264,12 @@ footer{color:var(--dim);font-size:14px}
   </div>
 </section>
 
-<section class="band alt" id="assets">
+<section class="band" id="assets">
   <div class="wrap">
     <h2>Assets: which file goes where</h2>
     <p class="note">All files are in <code>motion-kit/out/</code>. Use the .mov files (ProRes 4444 with transparency) in Premiere, Resolve or Final Cut; CapCut desktop should accept them too. For the two glow overlays, the <code>_screen.mp4</code> version with Screen blend works in any editor.</p>
     <div class="scroll"><table class="stack" id="assettable"><thead><tr><th>File</th><th>Used in</th><th>In-point</th><th>Length</th></tr></thead><tbody></tbody></table></div>
-    <p class="note" style="margin-top:14px">Spare, not in this cut: <code>ovl-01-rule-of-three</code>, <code>ovl-02-stat-99</code>, <code>broll-03-repetition.mp4</code> (365-day version).</p>
+    <p class="note" style="margin-top:14px">Spare, not in this cut: <code>ovl-01-rule-of-three</code>, <code>ovl-02-stat-99</code>, the earlier day counters <code>broll-03-repetition.mp4</code> and <code>_day100.mp4</code>, and the full-frame cards <code>card-01/02</code> without <code>_split</code>.</p>
   </div>
 </section>
 
@@ -260,56 +278,56 @@ footer{color:var(--dim);font-size:14px}
 <script>
 {
 const S=[
- {id:'s01',t:[0,1.1],k:'A',z:'100%',l:1,say:'The top 1%…',v:'You, centred, eyes in the lens. Flat and certain.',o:'',cap:'THE TOP 1%',fx:''},
- {id:'s02',t:[1.1,2.3],k:'B',f:'broll-01-one-percent',in:2.3,l:1,say:'…isn\'t smarter than you.',v:'A grid of 100 spheres. 99 dim and fall away, one glows yellow. Camera pushes in.',o:'',cap:'ISN\'T SMARTER THAN YOU.',fx:'Whoosh in, soft riser, chime as the last sphere lights'},
- {id:'s03',t:[2.3,3.2],k:'B',f:'broll-02-rejection',in:1.4,l:2,say:'They just got told "no"…',v:'Message cards fly past with red REJECTED stamps.',o:'',cap:'THEY JUST GOT TOLD "NO"',fx:'Rubber-stamp thuds on each REJECTED'},
- {id:'s04',t:[3.2,5.9],k:'A',z:'115%',l:2,say:'…more times than you were willing to hear it.',v:'Punch-in. Slide yourself down so the card sits above your head.',o:'card-01 (3.2–6.2): talent bars match, then "NO" bars 3 vs 147',cap:'MORE TIMES THAN YOU WERE WILLING TO HEAR IT. (at 75%)',fx:'UI ticks as the bars grow'},
- {id:'s05',t:[5.9,7.0],k:'A',z:'100%',l:3,say:'Day one feels exciting.',v:'Back to wide. Lift the energy, a small smile.',o:'ovl-03 sparkle over the cut (from 5.7)',cap:'DAY ONE FEELS EXCITING.',fx:'Shimmer'},
- {id:'s06',t:[7.0,8.9],k:'B',f:'broll-03-repetition_day100',in:3.1,l:3,say:'Day one hundred? Pure boredom.',v:'A ring tunnel with a DAY counter that races up and lands on 100 at about 7.9 s.',o:'',cap:'DAY ONE HUNDRED? → PURE BOREDOM. (switch at 8.0)',fx:'Clock ticks speeding up, stopping dead on 100'},
- {id:'s07',t:[8.9,9.9],k:'A',z:'125%',l:4,say:'And every bit of feedback…',v:'Tight punch-in, quieter delivery.',o:'ovl-03 sparkle on the cut',cap:'EVERY BIT OF FEEDBACK',fx:'Shimmer'},
- {id:'s08',t:[9.9,11.3],k:'B',f:'broll-04-feedback',in:1.55,l:4,say:'…lands like a punch.',v:'Red shards smash into a sphere, sparks fly, and it settles into gold.',o:'',cap:'LANDS LIKE A PUNCH.',fx:'Whoosh, glass impacts, a metal ring on the gold settle'},
- {id:'s09',t:[11.3,12.6],k:'A',z:'110%',l:5,say:'But attempt twenty-one…',v:'Building energy. Say "twenty-one" as two clear words.',o:'ovl-04 light sweep over the cut (from 10.87)',cap:'BUT ATTEMPT 21',fx:'Swish'},
- {id:'s10',t:[12.6,15.7],k:'B',f:'broll-05-fail-20',in:2.65,l:5,say:'…only exists for people who survived the first twenty.',v:'20 tiles flip to red X, faster and faster. Tile 21 drops in at 14.35 and flips to a gold tick at 15.1.',o:'',cap:'ONLY EXISTS FOR PEOPLE → WHO SURVIVED THE FIRST 20. Clear at 15.1.',fx:'Error buzzes speeding up, silence, a thud as tile 21 lands, a bright chime on the tick'},
- {id:'s11',t:[15.7,16.9],k:'A',z:'130%',l:6,say:'So go again.',v:'Tightest punch-in. Short and firm, chin slightly down.',o:'ovl-04 light sweep over the cut (from 15.27)',cap:'SO GO AGAIN.',fx:'Music already cut, voice dry'},
- {id:'s12',t:[16.9,18.3],k:'A',z:'100%',l:7,say:'Especially when nobody\'s clapping.',v:'Wide again. Soft, almost private, with a half-smile at the end. Slide yourself down under the card.',o:'card-02 (16.9–20.3): 14 views, 0 likes, POSTED ANYWAY stamp, then #88 uploads',cap:'ESPECIALLY WHEN NOBODY\'S CLAPPING. (at 75%)',fx:'Notification pop, stamp thud at 17.9'},
- {id:'s13',t:[18.3,21.5],k:'B',f:'broll-06-keep-going',in:0,l:0,say:'(no voice)',v:'An orb climbs an endless staircase with a trail. It loops cleanly back to the start.',o:'card-02 finishes its upload over the stairs until 20.3',cap:'KEEP CLIMBING.',fx:'Upload whoosh at 18.8, music back in full, riser, end hit'}
+ {id:'s01',t:[0,1.3],k:'A',z:'100%',l:1,say:'The top 1%…',v:'You, centred, eyes in the lens. Flat and certain.',o:'',cap:'THE TOP 1%',fx:''},
+ {id:'s02',t:[1.3,3.6],k:'B',f:'broll-01-one-percent',in:2.3,l:1,say:'…isn\'t smarter than you.',v:'A grid of 100 spheres. 99 dim and fall away, one glows yellow. Camera pushes in.',o:'',cap:'ISN\'T SMARTER THAN YOU.',fx:'Whoosh in, soft riser, chime as the last sphere lights'},
+ {id:'s03',t:[3.6,4.8],k:'B',f:'broll-02-rejection',in:1.4,l:2,say:'They just got told "no"…',v:'Message cards fly past with red REJECTED stamps.',o:'',cap:'THEY JUST GOT TOLD "NO"',fx:'Rubber-stamp thuds on each REJECTED'},
+ {id:'s04',t:[4.8,7.4],k:'S',z:'50/50',l:2,say:'…more times than you were willing to hear it.',v:'Split screen. Top half: the card on its own blue backdrop. Bottom half: you, chest-up, filling the half.',o:'card-01-talent-vs-no_split (in 0): talent bars match, then "NO" bars 3 vs 147',cap:'MORE TIMES THAN YOU → WERE WILLING TO HEAR IT. (switch at 5.9), on the centre line',fx:'UI ticks as the bars grow, a pop when 147 lands (≈6.7)'},
+ {id:'s05',t:[7.4,8.9],k:'A',z:'100%',l:3,say:'Day one feels exciting.',v:'Full frame again. Lift the energy, a small smile.',o:'ovl-03 sparkle over the cut (from 7.2)',cap:'DAY ONE FEELS EXCITING.',fx:'Shimmer'},
+ {id:'s06',t:[8.9,12.9],k:'B',f:'broll-03-repetition_day100_fast',in:0,l:3,say:'(pause) Day one hundred? Pure boredom.',v:'A ring tunnel. The DAY counter sits on 1 through the pause, then races up and lands on 100 at 10.0 s, right on "hundred".',o:'',cap:'(none in the pause) DAY ONE HUNDRED? 9.8 → PURE BOREDOM. 11.2',fx:'Clock ticks speeding up, stopping dead on 100'},
+ {id:'s07',t:[12.9,14.0],k:'A',z:'125%',l:4,say:'And every bit of feedback…',v:'Tight punch-in, quieter delivery.',o:'ovl-03 sparkle on the cut (from 12.7)',cap:'EVERY BIT OF FEEDBACK',fx:'Shimmer'},
+ {id:'s08',t:[14.0,15.9],k:'B',f:'broll-04-feedback',in:1.3,l:4,say:'…lands like a punch.',v:'Red shards smash into a sphere, sparks fly, and it settles into gold.',o:'',cap:'LANDS LIKE A PUNCH.',fx:'Whoosh, glass impacts, a metal ring on the gold settle'},
+ {id:'s09',t:[15.9,17.0],k:'A',z:'110%',l:5,say:'But attempt twenty-one…',v:'Building energy.',o:'ovl-04 light sweep over the cut (from 15.45)',cap:'BUT ATTEMPT 21',fx:'Swish'},
+ {id:'s10',t:[17.0,20.9],k:'B',f:'broll-05-fail-20',in:2.1,l:5,say:'…only exists for people who survived the first twenty.',v:'20 tiles flip to red X, faster and faster. Tile 21 drops in at 19.3 and flips to a gold tick at 20.05, just after "twenty".',o:'',cap:'ONLY EXISTS FOR PEOPLE → WHO SURVIVED THE FIRST 20. (18.6). Clear at 20.05.',fx:'Error buzzes speeding up, silence, a thud as tile 21 lands, a bright chime on the tick'},
+ {id:'s11',t:[20.9,22.3],k:'A',z:'130%',l:6,say:'So go again.',v:'Tightest punch-in. Short and firm, chin slightly down.',o:'ovl-04 light sweep over the cut (from 20.45)',cap:'SO GO AGAIN.',fx:'Music already cut, voice dry'},
+ {id:'s12',t:[22.3,25.7],k:'S',z:'50/50',l:7,say:'Especially when nobody\'s clapping.',v:'Split screen. Top half: video #87 with 14 views and 0 likes gets stamped POSTED ANYWAY, then #88 rises from the seam and uploads. Bottom half: you, soft half-smile, holding eye contact after the last word.',o:'card-02-nobody-clapping_split (in 0, plays whole)',cap:'ESPECIALLY WHEN → NOBODY\'S CLAPPING. (switch at 23.4), on the centre line',fx:'Notification pop, stamp thud at 23.25, upload whoosh at 24.2'},
+ {id:'s13',t:[25.7,28.7],k:'B',f:'broll-06-keep-going',in:0,l:0,say:'(no voice)',v:'An orb climbs an endless staircase with a trail. It loops cleanly back to the start.',o:'',cap:'KEEP CLIMBING. (from 26.0)',fx:'Music back in full, riser, end hit'}
 ];
 const L=[
- ['0.0–2.3 s','The top 1% isn\'t smarter than you.','Flat and certain, straight down the lens. Lean on <b>isn\'t</b>. No smile.'],
- ['2.3–5.9 s','They just got told "no" more times than you were willing to hear it.','Lean in slightly. Hit <b>"no"</b>, speed up through the middle, land <b>hear it</b>.'],
- ['5.9–8.9 s','Day one feels exciting. Day one hundred? Pure boredom.','Bright on <b>exciting</b>, half a beat after <b>hundred?</b>, then deadpan.'],
- ['8.9–11.3 s','And every bit of feedback lands like a punch.','Lower and quieter. A tiny flinch on <b>punch</b>.'],
- ['11.3–15.7 s','But attempt twenty-one only exists for people who survived the first twenty.','Build. Separate <b>twenty-one</b>, slow down on <b>survived the first twenty</b>.'],
- ['15.7–16.9 s','So go again.','Short, firm, no smile. The loudest line, said quietly.'],
- ['16.9–18.3 s','Especially when nobody\'s clapping.','Soft, a half-smile, then hold eye contact for one second.']
+ ['0.0–3.6 s','The top 1% isn\'t smarter than you.','Flat and certain, straight down the lens. Lean on <b>isn\'t</b>. No smile.'],
+ ['3.6–7.4 s','They just got told "no" more times than you were willing to hear it.','Lean in slightly. Hit <b>"no"</b>, speed up through the middle, land <b>hear it</b>.'],
+ ['7.4–12.9 s','Day one feels exciting. Day one hundred? Pure boredom.','Bright on <b>exciting</b>, a long beat, then <b>hundred?</b> and deadpan.'],
+ ['12.9–15.9 s','And every bit of feedback lands like a punch.','Lower and quieter. A tiny flinch on <b>punch</b>.'],
+ ['15.9–20.9 s','But attempt twenty-one only exists for people who survived the first twenty.','Build. Separate <b>twenty-one</b>, slow down on <b>survived the first twenty</b>.'],
+ ['20.9–22.3 s','So go again.','Short, firm, no smile. The loudest line, said quietly.'],
+ ['22.3–25.0 s','Especially when nobody\'s clapping.','Soft, a half-smile, then hold eye contact until the cut at 25.7.']
 ];
-const C=[['THE TOP 1%',0,1.1],['ISN\'T SMARTER THAN YOU.',1.1,2.3],['TOLD "NO"',2.3,3.2],['MORE TIMES THAN…',3.2,5.9],['DAY ONE FEELS EXCITING.',5.9,7.0],['DAY 100?',7.0,8.0],['PURE BOREDOM.',8.0,8.9],['EVERY BIT OF FEEDBACK',8.9,9.9],['LANDS LIKE A PUNCH.',9.9,11.3],['ATTEMPT 21',11.3,12.6],['ONLY EXISTS FOR…',12.6,14.0],['THE FIRST 20.',14.0,15.1],['SO GO AGAIN.',15.7,16.9],['NOBODY\'S CLAPPING.',16.9,18.3],['KEEP CLIMBING.',18.6,21.5]];
-const OV=[['card-01',3.2,6.2,'k'],['card-02',16.9,20.3,'k'],['sparkle',5.7,7.1,'o'],['sparkle',8.9,10.3,'o'],['sweep',10.87,11.87,'o'],['sweep',15.27,16.27,'o']];
-const FX=[[1.1,'Whoosh in, soft riser, chime as the winning sphere lights'],[2.3,'Two or three rubber-stamp thuds on the REJECTED stamps'],[3.4,'UI ticks as the card\'s bars grow, a pop when 147 lands (≈5.1)'],[5.7,'Shimmer with the sparkle overlay'],[7.0,'Clock ticks speeding up, stopping dead when the counter hits 100 (≈7.9)'],[8.9,'Shimmer'],[9.9,'Whoosh, glass impacts as the shards hit, a metal ring as it turns gold'],[10.9,'Swish with the light sweep'],[12.6,'Error buzzes, one per red X, speeding up'],[14.35,'Silence, then a soft thud as tile 21 drops in'],[15.1,'Bright success chime on the gold tick'],[15.2,'Music cuts out; swish with the light sweep at 15.3'],[16.9,'Notification pop as card-02 slides in'],[17.9,'Stamp thud on POSTED ANYWAY'],[18.3,'Music back in full, riser through the staircase, upload whoosh at 18.8'],[21.5,'End hit, or let the loop carry into the replay']];
-const A=[['broll-01-one-percent.mp4','Shot 2','2.3 s','1.2 s'],['broll-02-rejection.mp4','Shot 3','1.4 s','0.9 s'],['broll-03-repetition_day100.mp4','Shot 6','3.1 s','1.9 s'],['broll-04-feedback.mp4','Shot 8','1.55 s','1.4 s'],['broll-05-fail-20.mp4','Shot 10','2.65 s','3.1 s'],['broll-06-keep-going.mp4','Shot 13','0 s','3.2 s (loops)'],['card-01-talent-vs-no.mov','3.2–6.2 s, over shots 4–5','0 s','3.0 s'],['card-02-nobody-clapping.mov','16.9–20.3 s, over shots 12–13','0 s','3.4 s'],['ovl-03-sparkle-dissolve.mov','5.7 s and 8.9 s','0 s','1.4 s'],['ovl-04-light-sweep.mov','10.87 s and 15.27 s','0 s','1.0 s'],['ovl-05-frame.png','Whole video, above the footage','—','21.5 s'],['cap-c01…c15.png','Captions (c04lo and c14lo for card shots)','—','see timeline'],['still-cover.png','Cover image','—','—']];
-const T=21.5,pc=x=>(x/T*100).toFixed(2)+'%',esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C=[['THE TOP 1%',0,1.3],['ISN\'T SMARTER THAN YOU.',1.3,3.6],['TOLD "NO"',3.6,4.8],['MORE TIMES THAN YOU',4.8,5.9],['WERE WILLING TO HEAR IT.',5.9,7.4],['DAY ONE FEELS EXCITING.',7.4,8.9],['DAY ONE HUNDRED?',9.8,11.2],['PURE BOREDOM.',11.2,12.9],['EVERY BIT OF FEEDBACK',12.9,14.0],['LANDS LIKE A PUNCH.',14.0,15.9],['BUT ATTEMPT 21',15.9,17.0],['ONLY EXISTS FOR PEOPLE',17.0,18.6],['WHO SURVIVED THE FIRST 20.',18.6,20.05],['SO GO AGAIN.',20.9,22.3],['ESPECIALLY WHEN',22.3,23.4],['NOBODY\'S CLAPPING.',23.4,25.7],['KEEP CLIMBING.',26.0,28.7]];
+const OV=[['card-01',4.8,7.4,'k'],['card-02',22.3,25.7,'k'],['sparkle',7.2,8.6,'o'],['sparkle',12.7,14.1,'o'],['sweep',15.45,16.45,'o'],['sweep',20.45,21.45,'o']];
+const FX=[[1.3,'Whoosh in, soft riser, chime as the winning sphere lights'],[3.6,'Two or three rubber-stamp thuds on the REJECTED stamps'],[5.05,'UI ticks as the card\'s bars grow, a pop when 147 lands (≈6.7)'],[7.2,'Shimmer with the sparkle overlay'],[9.2,'Clock ticks speeding up, stopping dead when the counter hits 100 (10.0)'],[12.7,'Shimmer'],[14.0,'Whoosh, glass impacts as the shards hit, a metal ring as it turns gold'],[15.45,'Swish with the light sweep'],[17.0,'Error buzzes, one per red X, speeding up'],[19.3,'Silence, then a soft thud as tile 21 drops in'],[20.05,'Bright success chime on the gold tick'],[20.45,'Music cuts out; swish with the light sweep'],[22.3,'Notification pop as card-02 rises'],[23.25,'Stamp thud on POSTED ANYWAY'],[24.2,'Upload whoosh as #88\'s bar fills'],[25.7,'Music back in full, riser through the staircase'],[28.7,'End hit, or let the loop carry into the replay']];
+const A=[['trailer_vo.mp3 / trailer_vo_take21.wav','Voice, 0–24.8 s','0 s','24.8 s'],['broll-01-one-percent.mp4','Shot 2','2.3 s','2.3 s'],['broll-02-rejection.mp4','Shot 3','1.4 s','1.2 s'],['broll-03-repetition_day100_fast.mp4','Shot 6','0 s','4.0 s'],['broll-04-feedback.mp4','Shot 8','1.3 s','1.9 s'],['broll-05-fail-20.mp4','Shot 10','2.1 s','3.9 s'],['broll-06-keep-going.mp4','Shot 13','0 s','3.0 s (loops)'],['card-01-talent-vs-no_split.mov','Shot 4, top half + backdrop','0 s','2.6 s'],['card-02-nobody-clapping_split.mov','Shot 12, top half + backdrop','0 s','3.4 s'],['ovl-03-sparkle-dissolve.mov','7.2 s and 12.7 s','0 s','1.4 s'],['ovl-04-light-sweep.mov','15.45 s and 20.45 s','0 s','1.0 s'],['ovl-05-frame.png','Whole video, above the footage','—','28.7 s'],['cap-*.png','Captions (c04a, c04b, c14a, c14b sit on the centre line)','—','see timeline'],['still-cover.png','Cover image','—','—']];
+const T=28.7,pc=x=>(x/T*100).toFixed(2)+'%',esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=i=>'Shot '+(i+1);
-document.getElementById('strip').innerHTML=S.map((s,i)=>`<figure><img src="frames/${s.id}.jpg" alt="${esc(num(i)+': '+s.v)}" loading="lazy"><figcaption><b>${i+1}</b> · ${s.t[0].toFixed(1)}–${s.t[1].toFixed(1)} s · ${s.k==='A'?'A-roll':'B-roll'}</figcaption></figure>`).join('');
+document.getElementById('strip').innerHTML=S.map((s,i)=>`<figure><img src="frames/${s.id}.jpg" alt="${esc(num(i)+': '+s.v)}" loading="lazy"><figcaption><b>${i+1}</b> · ${s.t[0].toFixed(1)}–${s.t[1].toFixed(1)} s · ${s.k==='A'?'A-roll':s.k==='S'?'50/50':'B-roll'}</figcaption></figure>`).join('');
 document.getElementById('lines').innerHTML=L.map((l,i)=>`<div class="ln"><span class="t">${i+1} · ${l[0]}</span><div><q>${esc(l[1])}</q><div class="how">${l[2]}</div></div></div>`).join('');
 const seg=(a,b,cls,txt,show=true)=>`<div class="seg ${cls}" style="left:${pc(a)};width:${pc(b-a)}" title="${esc(txt+' '+a+'–'+b+' s')}">${show?esc(txt):''}</div>`;
 const lane=(name,html)=>`<div class="trk"><span>${name}</span><div class="lane">${html}</div></div>`;
-const ticks=[0,3,6,9,12,15,18,21].map(x=>`<i style="left:${pc(x)}">${x}s</i>`).join('');
+const ticks=[0,4,8,12,16,20,24,28].map(x=>`<i style="left:${pc(x)}">${x}s</i>`).join('');
 document.getElementById('tl').innerHTML=
- lane('Picture',S.map((s,i)=>seg(s.t[0],s.t[1],s.k==='A'?'a':'b',String(i+1))).join(''))+
+ lane('Picture',S.map((s,i)=>seg(s.t[0],s.t[1],s.k==='B'?'b':s.k==='S'?'sp':'a',String(i+1))).join(''))+
  lane('Cards',OV.filter(o=>o[3]==='k').map(o=>seg(o[1],o[2],'k',o[0])).join(''))+
  lane('Overlays',OV.filter(o=>o[3]==='o').map(o=>seg(o[1],o[2],'o',o[0],false)).join(''))+
  lane('Captions',C.map(c=>seg(c[1],c[2],'cp',c[0],false)).join(''))+
  `<div class="ticks"><span></span><div>${ticks}</div></div>`;
 document.getElementById('shotlist').innerHTML=S.map((s,i)=>`<article class="shot"><img src="frames/${s.id}.jpg" alt="${esc(num(i))} frame" loading="lazy"><div>
  <div class="h"><b>${i+1}</b><span>${s.t[0].toFixed(1)}–${s.t[1].toFixed(1)} s · ${(s.t[1]-s.t[0]).toFixed(1)} s</span></div>
- ${s.k==='A'?`<span class="tag">A-roll · ${s.z}</span>`:`<span class="tag br">${esc(s.f)} · in ${s.in} s</span>`}
+ ${s.k==='A'?`<span class="tag">A-roll · ${s.z}</span>`:s.k==='S'?`<span class="tag">50/50 · card over A-roll</span>`:`<span class="tag br">${esc(s.f)} · in ${s.in} s</span>`}
  <q>${esc(s.say)}</q>
  <dl><dt>Picture</dt><dd>${esc(s.v)}</dd>${s.o?`<dt>Overlay</dt><dd>${esc(s.o)}</dd>`:''}<dt>Caption</dt><dd>${esc(s.cap)}</dd>${s.fx?`<dt>Sound</dt><dd>${esc(s.fx)}</dd>`:''}</dl></div></article>`).join('');
 document.getElementById('sfx').innerHTML=FX.map(f=>`<b>${f[0]} s</b><span>${esc(f[1])}</span>`).join('');
 document.querySelector('#assettable tbody').innerHTML=A.map(r=>`<tr>${r.map((c,j)=>`<td>${j?esc(c):`<code>${esc(c)}</code>`}</td>`).join('')}</tr>`).join('');
 const txt=L.map(l=>l[1]).join('\n');
 document.getElementById('copy').addEventListener('click',async()=>{const o=document.getElementById('copied');try{await navigator.clipboard.writeText(txt);o.textContent='Copied.'}catch(e){o.textContent='Copy was blocked here. Select the lines above instead.'}});
-addEventListener('claude:export',e=>e.detail.setRows('#shotlist',S.map((s,i)=>({Shot:i+1,Time:s.t[0]+'–'+s.t[1]+' s',Type:s.k==='A'?'A-roll '+s.z:s.f+' in '+s.in+' s',Line:s.say,Picture:s.v,Overlay:s.o,Caption:s.cap,Sound:s.fx}))));
+addEventListener('claude:export',e=>e.detail.setRows('#shotlist',S.map((s,i)=>({Shot:i+1,Time:s.t[0]+'–'+s.t[1]+' s',Type:s.k==='A'?'A-roll '+s.z:s.k==='S'?'50/50 split':s.f+' in '+s.in+' s',Line:s.say,Picture:s.v,Overlay:s.o,Caption:s.cap,Sound:s.fx}))));
 }
 </script>
 </body>
