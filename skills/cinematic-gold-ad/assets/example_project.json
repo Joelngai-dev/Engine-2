@@ -1,0 +1,98 @@
+{
+  "name": "customers-dont-care",
+  "duration": 25,
+  "output": "Customers-Dont-Care_1080x1920_60fps.mp4",
+  "clips": {
+    "A": "clips/watch-eye-street.mp4",
+    "B": "clips/rooftop-portrait.mp4"
+  },
+  "crop": "crop=682:1212:19:42",
+
+  "voice": {
+    "ref_wav": "/path/to/voice-test/reference.wav",
+    "ref_text": "Mr and Mrs Lim bought their condo before selling their HDB. Then they paid three hundred thousand dollars in extra tax.",
+    "language": "English",
+    "deep": true,
+    "pitch": 0.93
+  },
+
+  "lines": [
+    {"t": 0,  "text": "Customers don't care about you.",
+     "rows": [{"k": "s", "c": "w", "text": "CUSTOMERS DON'T CARE"},
+              {"k": "b", "c": "w", "text": "ABOUT YOU.", "gold": ["YOU."]}]},
+    {"t": 3,  "text": "Your product. Your brand.",
+     "rows": [{"k": "b", "c": "w", "text": "YOUR PRODUCT."},
+              {"k": "b", "c": "g", "text": "YOUR BRAND."}]},
+    {"t": 6,  "text": "They care about themselves.",
+     "rows": [{"k": "s", "c": "w", "text": "THEY CARE ABOUT"},
+              {"k": "b", "c": "g", "text": "THEMSELVES."}]},
+    {"t": 9,  "text": "So how do you sell more?",
+     "rows": [{"k": "s", "c": "w", "text": "SO HOW DO YOU"},
+              {"k": "b", "c": "bl", "text": "SELL MORE?"}]},
+    {"t": 12, "text": "Show them what their life could become.",
+     "rows": [{"k": "s", "c": "w", "text": "SHOW THEM WHAT"},
+              {"k": "b", "c": "w", "text": "THEIR LIFE"},
+              {"k": "b", "c": "g", "text": "COULD BECOME."}]},
+    {"t": 16, "text": "Help them overcome their problems.",
+     "rows": [{"k": "s", "c": "w", "text": "HELP THEM"},
+              {"k": "h", "c": "g", "text": "OVERCOME"},
+              {"k": "s", "c": "w", "text": "THEIR PROBLEMS."}]},
+    {"t": 20, "text": "Make them the hero of their story.",
+     "rows": [{"k": "s", "c": "w", "text": "MAKE THEM"},
+              {"k": "h", "c": "g", "text": "THE HERO"},
+              {"k": "s", "c": "w", "text": "OF THEIR STORY."}]},
+    {"t": 23, "text": "That's powerful marketing.",
+     "rows": [{"k": "s", "c": "w", "text": "THAT'S"},
+              {"k": "h", "c": "g", "text": "POWERFUL"},
+              {"k": "b", "c": "w", "text": "MARKETING."}]}
+  ],
+
+  "shots": [
+    {"src": "A", "ss": 0,    "dur": 4.29, "len": 6, "zoom": [1.0, 1.14, 0.5, 0.45], "note": "gold watch, slowed, push-in"},
+    {"src": "A", "ss": 4.35, "dur": 3,    "len": 3, "zoom": [1.0, 1.10, 0.5, 0.5],  "note": "eye macro"},
+    {"src": "A", "ss": 8.2,  "dur": 1.5,  "len": 3, "freeze": 1.5, "zoom": [1.0, 1.18, 0.5, 0.35],
+     "vf": "hue=s='if(lt(t,1.5),1,max(0.35,1-(t-1.5)*2.5))'", "note": "man in street, then time-stop: colour drains"},
+    {"src": "B", "ss": 6.3,  "dur": 4,    "len": 4, "zoom": [1.08, 1.0, 0.5, 0.4],
+     "vf": "hue=s='if(lt(t,0.3),0.08,min(1.3,0.08+(t-0.3)*1.6))':b='if(lt(t,0.3),-2.2,min(0.3,-2.2+(t-0.3)*3.2))'",
+     "note": "portrait: dull world blooms into vibrant colour on the drop"},
+    {"src": "B", "ss": 0,    "dur": 4,    "len": 4,
+     "vf": "scale=1188:2112,crop=1080:1920:'54+if(lt(t,0.45),34*sin(t*95)*(0.45-t)/0.45,0)':'96+if(lt(t,0.45),26*cos(t*83)*(0.45-t)/0.45,0)'",
+     "note": "rooftop: impact shake on entry"},
+    {"src": "B", "ss": 4.0,  "dur": 2.25, "len": 3, "zoom": [1.0, 1.16, 0.5, 0.4],  "note": "rooftop hero, slowed"},
+    {"src": "B", "ss": 10.3, "dur": 1.74, "len": 2, "zoom": [1.28, 1.0, 0.5, 0.35], "note": "portrait finale, pull-back"}
+  ],
+
+  "particles": [{"t": 3.0, "gain": 1.0}, {"t": 4.42, "gain": 0.75, "len": 2.2}],
+  "flash": [[6, 0.10, 14], [12, 0.40, 9], [16, 0.30, 10], [20, 0.10, 14], [23, 0.45, 8]],
+
+  "camera": {
+    "zoom_through": [{"t": 6, "up": 0.60, "down": 0.50}, {"t": 9, "up": 0.55, "down": 0.45}],
+    "punch_in": [{"t": 20, "amt": 0.09}],
+    "freeze_orbit": {"start": 10.3, "end": 12, "zoom": 0.085, "rot": -0.045},
+    "center": {"cx": "if(lt(t,6),0.5,if(lt(t,9),0.53,0.5))",
+               "cy": "if(lt(t,6),0.47,if(lt(t,7.5),0.39,if(lt(t,9),0.27,if(lt(t,12),0.30,0.45))))"},
+    "impacts": [12, 16, 23]
+  },
+  "light_leaks": [{"t": 6.0, "amt": 0.22}, {"t": 9.0, "amt": 0.18}],
+  "bloom": 0.38,
+
+  "music": {"id": 614, "offset": 57.5, "volume": 0.55, "title": "Silent Descent (Mixkit)"},
+  "freeze_audio": {"start": 10.3, "end": 11.98},
+  "riser_source": 1486,
+  "sfx": [
+    {"id": 490,  "t": 0,     "vol": 0.9,  "what": "opening hit"},
+    {"id": 1485, "t": 3.0,   "vol": 0.7,  "what": "on the first particle burst"},
+    {"id": 1485, "t": 4.42,  "vol": 0.5,  "what": "on the second particle burst"},
+    {"id": 1491, "t": 5.8,   "vol": 0.55, "what": "into the first zoom-through"},
+    {"id": 166,  "t": 8.8,   "vol": 0.5,  "what": "into the second zoom-through"},
+    {"id": 2782, "t": 10.1,  "vol": 0.28, "what": "under the question"},
+    {"make": "riser", "t": 10.4, "vol": 0.55},
+    {"id": 1143, "t": 11.5,  "vol": 0.85,  "what": "into the drop"},
+    {"id": 788,  "t": 13.9,  "vol": 0.5,  "what": "accent after the drop"},
+    {"id": 1491, "t": 19.8,  "vol": 0.5,  "what": "into the hero line"},
+    {"id": 1486, "t": 22.4,  "vol": 1.0,  "what": "build into the final line"},
+    {"make": "subdrop", "t": 23.0, "vol": 0.75}
+  ],
+  "vo_echo_from": 23.75,
+  "loudness": -13
+}
