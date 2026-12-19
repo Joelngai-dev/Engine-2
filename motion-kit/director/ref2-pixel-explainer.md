@@ -87,6 +87,8 @@ Recheck the star count on the day you post, because it moves daily.
 | `out/overlays/px-sprites.png` | Mascot sprite sheet: idle, bulb lit, walk A/B, talk, wave, facing left |
 | `src/pixel.js` | The pixel library: world, props, mascot, title chip, fonts |
 
+**World themes.** The default is `theme=sg`, a Singapore heartland: HDB blocks with painted stripes and void decks, an MRT viaduct with a passing train, palms and rain trees, the CBD skyline in the haze and terracotta pavers. Add `theme=classic` to `--args` for the first kit's generic city.
+
 Every card takes its text and numbers as `--args`, so the same kit covers the next tool or repo. For example:
 
 ```

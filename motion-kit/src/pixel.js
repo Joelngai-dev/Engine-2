@@ -74,7 +74,10 @@ function cloud(p, x, y, w) {
 const CITY = (() => { const r = rng(3); const far = [], near = []; let x = 0; while (x < PW + 40) { const w = 8 + Math.floor(r() * 14); far.push({ x, w, h: 10 + Math.floor(r() * 22) }); x += w; } x = -6; while (x < PW + 40) { const w = 6 + Math.floor(r() * 12); near.push({ x, w, h: 6 + Math.floor(r() * 16) }); x += w + Math.floor(r() * 3); } return { far, near }; })();
 
 // sky, clouds, skyline and ground. scroll = how far the world has moved (art px).
-export function world(p, t, { ground = GROUND, h = 240, scroll = t * 6, clouds = true } = {}) {
+// The look comes from ?theme= (sg = Singapore heartland, the default; classic = the first kit's city).
+export const THEME = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('theme')) || 'sg';
+export function world(p, t, o = {}) { return THEME === 'classic' ? worldClassic(p, t, o) : worldSG(p, t, o); }
+function worldClassic(p, t, { ground = GROUND, h = 240, scroll = t * 6, clouds = true } = {}) {
   const bands = [C.sky0, C.sky1, C.sky2, C.sky3];
   const bh = Math.ceil(ground / bands.length);
   bands.forEach((c, i) => R(p, 0, i * bh, PW, bh + 1, c));
@@ -87,6 +90,80 @@ export function world(p, t, { ground = GROUND, h = 240, scroll = t * 6, clouds =
   for (let y = ground + 4, row = 0; y < h; y += 4, row++) {
     R(p, 0, y + 3, PW, 1, C.dirtD);
     for (let x = -off + (row % 2) * 6; x < PW; x += 12) { R(p, x, y, 1, 3, C.dirtD); R(p, x + 1, y, 4, 1, C.dirtL); }
+  }
+}
+
+// ---------- Singapore heartland world ----------
+const SG = {
+  sky: ['#4f9be0', '#68ace6', '#87c0ea', '#b0d4e8', '#e9dcbc'],
+  tower: '#b2c7da', towerL: '#c4d5e5',
+  wall: '#f1ece0', wallSh: '#ddd5c2', floor: '#d6ccb6', win: '#a9b4bf', deck: '#a59e90',
+  paint: ['#6cc4b9', '#ee957f', '#f4cf74', '#84a9e0', '#b29de0'],
+  conc: '#cfcbc1', concD: '#a3a095', pillar: '#bdb9ae',
+  train: '#eef1f3', trainW: '#2e3a4a', trainS: '#d6391c',
+  trunk: '#8a6a4a', leaf: '#3f9a37', leafL: '#6cc35a',
+  kerb: '#dcd8cf', paver: '#c4775a', paverD: '#a35d44', paverL: '#d58d6e',
+};
+const wrap = (x, per, pad = 20) => ((x % per) + per) % per - pad;
+const SGL = (() => {
+  const r = rng(21), towers = [], blocks = [], trees = [];
+  let x = 0; while (x < PW + 60) { const w = 9 + Math.floor(r() * 10); towers.push({ x, w, h: 46 + Math.floor(r() * 50), cap: r() < 0.4 }); x += w + 2 + Math.floor(r() * 8); }
+  x = 4; let i = 0; while (x < PW + 90) { const w = 30 + Math.floor(r() * 14); blocks.push({ x, w, h: 44 + Math.floor(r() * 22), c: SG.paint[i++ % SG.paint.length] }); x += w + 10 + Math.floor(r() * 12); }
+  x = 10; i = 0; while (x < PW + 90) { trees.push({ x, palm: i++ % 2 === 0, h: 20 + Math.floor(r() * 8) }); x += 50 + Math.floor(r() * 40); }
+  return { towers, blocks, trees, tw: PW + 60, bw: PW + 90 };
+})();
+function hdb(p, x, top, w, ground, c) {
+  const h = ground - top;
+  R(p, x, top, w, h, SG.wall); R(p, x + w - 3, top, 3, h, SG.wallSh);
+  R(p, x, top, w, 3, c); R(p, x + 2, top + 3, 4, h - 9, c);                    // roof band + paint stripe
+  for (let y = top + 6; y < ground - 7; y += 5) {
+    R(p, x + 6, y + 4, w - 9, 1, SG.floor);                                     // corridor ledge
+    for (let wx = x + 8; wx < x + w - 5; wx += 4) R(p, wx, y + 1, 2, 2, SG.win);
+  }
+  R(p, x, ground - 6, w, 6, SG.deck);                                           // void deck
+  for (let px_ = x + 1; px_ < x + w - 1; px_ += 6) R(p, px_, ground - 6, 2, 6, SG.wall);
+}
+function palm(p, x, ground, h) {
+  for (let k = 0; k < h; k++) R(p, x + Math.round(Math.sin(k / h * 1.4) * 2), ground - k, 2, 1, SG.trunk);
+  const tx = x + Math.round(Math.sin(1.4) * 2) + 1, ty = ground - h;
+  for (const [dx, dy] of [[-7, 2], [7, 2], [-5, -2], [5, -2], [0, -4]]) {
+    const n = 7; for (let k = 0; k < n; k++) R(p, tx + Math.round(dx * k / n), ty + Math.round(dy * k / n + (k * k) / 14), 2, 1, k > 3 ? SG.leaf : SG.leafL);
+  }
+  R(p, tx - 1, ty, 3, 2, SG.trunk);
+}
+function rainTree(p, x, ground, h) {
+  R(p, x, ground - h + 6, 2, h - 6, SG.trunk);
+  R(p, x - 10, ground - h - 2, 22, 6, SG.leaf); R(p, x - 7, ground - h - 5, 16, 3, SG.leafL); R(p, x - 12, ground - h + 2, 26, 3, SG.leaf);
+}
+function worldSG(p, t, { ground = GROUND, h = 240, scroll = t * 6, clouds = true, mrt = true } = {}) {
+  const bh = Math.ceil(ground / SG.sky.length);
+  SG.sky.forEach((c, i) => R(p, 0, i * bh, PW, bh + 1, c));
+  if (clouds) for (const c of CLOUDS) { const x = ((c.x - t * c.v) % (PW + 60) + PW + 60) % (PW + 60) - 40; if (c.y < ground - 70) cloud(p, x, c.y, c.w); }
+  for (const b of SGL.towers) {
+    const x = wrap(b.x - scroll * 0.12, SGL.tw), top = ground - 14 - b.h;
+    R(p, x, top, b.w, b.h + 14, SG.tower);
+    for (let y = top + 3; y < ground - 14; y += 4) R(p, x + 1, y, b.w - 2, 1, SG.towerL);
+    if (b.cap) { R(p, x + 2, top - 4, b.w - 4, 4, SG.tower); R(p, x + Math.floor(b.w / 2), top - 9, 1, 5, SG.tower); }
+  }
+  for (const b of SGL.blocks) hdb(p, wrap(b.x - scroll * 0.3, SGL.bw, 50), ground - b.h, b.w, ground, b.c);
+  if (mrt) {
+    const dy = ground - 42, off = scroll * 0.55;
+    for (let x = wrap(-off, 48, 0) - 48; x < PW + 48; x += 48) { R(p, x + 20, dy + 5, 5, ground - dy - 5, SG.pillar); R(p, x + 23, dy + 5, 2, ground - dy - 5, SG.concD); R(p, x + 17, dy + 5, 11, 2, SG.concD); }
+    const tx = Math.round(((t * 70) % 520) - 200 - off % 1);
+    if (tx > -120 && tx < PW) {
+      R(p, tx, dy - 9, 96, 9, SG.train); R(p, tx, dy - 7, 96, 3, SG.trainW); R(p, tx, dy - 3, 96, 1, SG.trainS);
+      for (let k = 1; k < 4; k++) R(p, tx + k * 24, dy - 9, 1, 9, SG.concD);
+      R(p, tx + 94, dy - 8, 2, 7, SG.trainS);
+    }
+    R(p, 0, dy, PW, 4, SG.conc); R(p, 0, dy + 4, PW, 1, SG.concD);
+  }
+  for (const tr of SGL.trees) { const x = wrap(tr.x - scroll * 0.8, SGL.bw, 30); tr.palm ? palm(p, x, ground, tr.h + 6) : rainTree(p, x, ground, tr.h); }
+  R(p, 0, ground, PW, 1, C.grassL); R(p, 0, ground + 1, PW, 2, C.grass); R(p, 0, ground + 3, PW, 1, SG.kerb);
+  R(p, 0, ground + 4, PW, h - ground - 4, SG.paver);
+  const off = Math.floor(scroll) % 8;
+  for (let y = ground + 4, row = 0; y < h; y += 3, row++) {
+    R(p, 0, y + 2, PW, 1, SG.paverD);
+    for (let x = -off + (row % 2) * 4; x < PW; x += 8) { R(p, x, y, 1, 2, SG.paverD); R(p, x + 1, y, 3, 1, SG.paverL); }
   }
 }
 
