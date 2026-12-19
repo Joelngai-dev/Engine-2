@@ -9,6 +9,9 @@
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/silkscreen": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
     "three": "^0.170.0"
   },
   "private": true

@@ -7,6 +7,11 @@ const name = params.get('scene');
 await Promise.all([
   document.fonts.load('900 100px Montserrat'),
   document.fonts.load('800 100px Montserrat'),
+  document.fonts.load('500 100px "Pixelify Sans"'),
+  document.fonts.load('700 100px "Pixelify Sans"'),
+  document.fonts.load('400 100px Silkscreen'),
+  document.fonts.load('700 100px Silkscreen'),
+  document.fonts.load('400 100px VT323'),
 ]);
 const mod = await import(`./scenes/${name}.js`);
 const sc = await mod.default(params);
