@@ -1,9 +1,10 @@
 // "The boredom of repetition" — an endless tunnel of identical rings (seamless 5 s loop),
-// with a DAY counter grinding from 1 to 365. Pass ?counter=0 for a clean, loopable version.
+// with a DAY counter grinding from 1 to 365. Options: counter=0 (clean loop), to=100 (end value).
 import { THREE, W, H, PAL, HEX, range, ease, lerp, fract, makeRenderer, makeBroll, makeHud, textPlane, makeDust } from '../core.js';
 
 export default async function (params) {
   const showCounter = params.get('counter') !== '0';
+  const TO = parseInt(params.get('to') || '365', 10); // final day on the counter
   const renderer = makeRenderer();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x02040a);
@@ -63,7 +64,7 @@ export default async function (params) {
 
       // counter: grinds slowly, then blurs through the year, lands on 365
       const k = ease.inExpo(range(t, 0.2, 4.2));
-      const day = Math.max(1, Math.round(lerp(1, 365, k)));
+      const day = Math.max(1, Math.round(lerp(1, TO, k)));
       counter.userData.set(String(day));
       const land = range(t, 4.2, 4.5);
       counter.scale.setScalar(1 + Math.sin(land * Math.PI) * 0.12);

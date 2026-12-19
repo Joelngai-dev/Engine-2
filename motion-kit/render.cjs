@@ -6,6 +6,7 @@
 //   node render.cjs --stills 0.5,2,4 broll  write PNG stills at those times (quick look)
 //   node render.cjs --jobs 2                parallel browsers (default 3)
 //   node render.cjs ovl-01 --args "items=SHAME|BOREDOM|PAIN"   pass scene options
+//   node render.cjs ovl-01 --args "..." --name ovl-01-custom     save a variant under another name
 //
 // Output: out/broll/*.mp4, out/overlays/*.{mov,webm,_preview.mp4,_screen.mp4}, out/overlays/*.png
 const http = require('http');
@@ -26,6 +27,7 @@ const opt = (name, def) => {
 const stills = opt('--stills', null);
 const jobs = parseInt(opt('--jobs', '3'), 10);
 const extraArgs = opt('--args', '');
+const outName = opt('--name', null); // output base name for a variant render (single scene)
 const filters = argv;
 
 const scenes = fs.readdirSync(path.join(ROOT, 'src/scenes'))
@@ -49,6 +51,7 @@ function serve() {
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
 
 async function renderScene(browser, port, name) {
+  const base = outName || name;
   const page = await browser.newPage({ viewport: { width: 540, height: 960 } });
   page.on('pageerror', (e) => console.error(`[${name}] page error:`, e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.error(`[${name}]`, m.text()); });
@@ -62,7 +65,7 @@ async function renderScene(browser, port, name) {
     const dir = path.join(OUT, 'stills'); fs.mkdirSync(dir, { recursive: true });
     for (const s of stills.split(',').map(Number)) {
       const url = await page.evaluate(([i]) => window.__frame(i, 'image/png'), [Math.round(s * meta.fps)]);
-      write(path.join(dir, `${name}@${s}.png`), url);
+      write(path.join(dir, `${base}@${s}.png`), url);
     }
     await page.close();
     console.log(`stills  ${name}`);
@@ -74,7 +77,7 @@ async function renderScene(browser, port, name) {
   const dir = path.join(OUT, sub); fs.mkdirSync(dir, { recursive: true });
 
   if (meta.still) {
-    write(path.join(dir, `${name}.png`), await page.evaluate(() => window.__frame(0, 'image/png')));
+    write(path.join(dir, `${base}.png`), await page.evaluate(() => window.__frame(0, 'image/png')));
     await page.close();
     console.log(`done    ${name} (png)`);
     return;
@@ -94,20 +97,20 @@ async function renderScene(browser, port, name) {
   const h264 = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'];
 
   if (isBroll) {
-    ff([...rate, ...h264, path.join(dir, `${name}.mp4`)]);
+    ff([...rate, ...h264, path.join(dir, `${base}.mp4`)]);
   } else {
     // ProRes 4444 with alpha: Premiere, Final Cut, DaVinci, After Effects, CapCut desktop (Mac).
-    ff([...rate, '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0', path.join(dir, `${name}.mov`)]);
+    ff([...rate, '-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0', path.join(dir, `${base}.mov`)]);
     // VP9 with alpha: web, DaVinci, small file.
-    ff([...rate, '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '22', '-row-mt', '1', '-auto-alt-ref', '0', path.join(dir, `${name}.webm`)]);
+    ff([...rate, '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '22', '-row-mt', '1', '-auto-alt-ref', '0', path.join(dir, `${base}.webm`)]);
     // Preview over a studio-blue backdrop, and a black-background version for Screen/Add blend mode (CapCut mobile).
     const over = (bg, out) => ff(['-f', 'lavfi', '-i', `color=c=${bg}:s=1080x1920:r=${meta.fps}`, ...rate,
       '-filter_complex', '[0][1]overlay=shortest=1:format=auto', ...h264, out]);
-    over('0x0d1630', path.join(dir, `${name}_preview.mp4`));
-    over('black', path.join(dir, `${name}_screen.mp4`));
+    over('0x0d1630', path.join(dir, `${base}_preview.mp4`));
+    over('black', path.join(dir, `${base}_screen.mp4`));
   }
   fs.rmSync(tmp, { recursive: true, force: true });
-  console.log(`done    ${name}  ${n} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  console.log(`done    ${base}  ${n} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
 
 (async () => {
