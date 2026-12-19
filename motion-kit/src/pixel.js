@@ -94,7 +94,7 @@ function worldClassic(p, t, { ground = GROUND, h = 240, scroll = t * 6, clouds =
 }
 
 // ---------- Singapore heartland world ----------
-const SG = {
+export const SG = {
   sky: ['#4f9be0', '#68ace6', '#87c0ea', '#b0d4e8', '#e9dcbc'],
   tower: '#b2c7da', towerL: '#c4d5e5',
   wall: '#f1ece0', wallSh: '#ddd5c2', floor: '#d6ccb6', win: '#a9b4bf', deck: '#a59e90',

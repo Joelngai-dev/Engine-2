@@ -20,7 +20,25 @@ A breakdown of a 42 s TikTok explainer about Sculta, an open-source 3D modelling
 - **Palette.** Sky blues. Navy panels with a steel edge. An orange isometric cube as the hero object. Red for keywords and badges. Yellow/black hazard stripes on machines. Cream for cards.
 - **Title chip.** A white notched box with a grey drop offset, at the top centre on every card. Navy heading font with one red keyword.
 - **Numbers.** Large and outlined. Counters tick up, bars race, coin stacks grow.
-- **Mascot.** A small robot walks or rides a rail along the ground in most cards. It gives continuity across hard cuts.
+- **Card visuals (Singapore set).** Text, numbers and timings follow the reference beats; the pictures are our own:
+
+| Card | Visual |
+|---|---|
+| px-01 | Muse at a hawker stall signed "3D MODELING", a cube served on the counter |
+| px-02 | A whole HDB block (953 MB) vs one void-deck letterbox (1.7 MB) |
+| px-03 | MRT next-train board racing the two cold starts; the train pulls out |
+| px-04 | The repo as a poster on the void-deck notice board |
+| px-05 | A hawker-stall queue, each person holding a star; the signboard is the star button |
+| px-06 | Muse stuck at the fare gantry, coins draining into the gate |
+| px-07 | A point-and-click desktop on a desk, cursor hopping between menus, Muse puzzled |
+| px-08 | The plate assembles from falling tiles, holes pop out; Muse types on a laptop |
+| px-09 | The engine as a tap-to-pay transit card |
+| px-10 | Two receipt printers, one long receipt, one short |
+| px-11 | A steaming chilli crab (Rust's crab) |
+| px-12 | An MRT network map with the engine as the interchange |
+| px-13 | An MRT wayfinding sign pointing down |
+
+**Mascot.** A small robot walks or rides a rail along the ground in most cards. It gives continuity across hard cuts.
 - **One full-frame beat.** At "purpose-built for AI" (22–27 s) the split disappears. A navy blueprint grid fills the screen, code types out and a CNC drill cuts the part. It is the visual reset of the video.
 
 ## Timeline (reference)
@@ -86,6 +104,24 @@ Recheck the star count on the day you post, because it moves daily.
 | `out/px/px-cards-contact.jpg` | Contact sheet of the 12 split-screen cards |
 | `out/overlays/px-sprites.png` | Mascot sprite sheet: idle, idle bob, walk A/B, talk, wave, facing left |
 | `src/pixel.js` | The pixel library: world, props, mascot, title chip, fonts |
+
+**Card visuals (Singapore set).** Text, numbers and timings follow the reference beats; the pictures are our own:
+
+| Card | Visual |
+|---|---|
+| px-01 | Muse at a hawker stall signed "3D MODELING", a cube served on the counter |
+| px-02 | A whole HDB block (953 MB) vs one void-deck letterbox (1.7 MB) |
+| px-03 | MRT next-train board racing the two cold starts; the train pulls out |
+| px-04 | The repo as a poster on the void-deck notice board |
+| px-05 | A hawker-stall queue, each person holding a star; the signboard is the star button |
+| px-06 | Muse stuck at the fare gantry, coins draining into the gate |
+| px-07 | A point-and-click desktop on a desk, cursor hopping between menus, Muse puzzled |
+| px-08 | The plate assembles from falling tiles, holes pop out; Muse types on a laptop |
+| px-09 | The engine as a tap-to-pay transit card |
+| px-10 | Two receipt printers, one long receipt, one short |
+| px-11 | A steaming chilli crab (Rust's crab) |
+| px-12 | An MRT network map with the engine as the interchange |
+| px-13 | An MRT wayfinding sign pointing down |
 
 **Mascot.** The default is `char=muse`, a pixel version of the Muse plush: fuzzy beige body, cream face window, dot eyes, blush and a small smile. Add `char=robot` to `--args` for the CRT robot.
 

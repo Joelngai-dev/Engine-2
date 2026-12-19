@@ -1,6 +1,7 @@
-// Pixel split card: call to action. A monitor showing a spinning cube, chip with a bouncing arrow.
+// Pixel split card: call to action on an MRT wayfinding sign, with a bouncing arrow.
 // Params: title, chip.
-import { stage, world, panel, poly, mascot, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, mascot, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
+import { GREYPL, GREYP } from '../sg-props.js';
 
 export default async function (params) {
   const TITLE = params.get('title') || 'Link + full setup guide', CHIP = params.get('chip') || 'Description below';
@@ -8,27 +9,23 @@ export default async function (params) {
   return {
     duration: DUR, canvas: st.cv,
     render(t) {
+      const k = ease.outBack(clamp((t - 0.3) / 0.35), 1.6), sy = Math.round((1 - k) * -40);
       st.frame((p) => {
-        world(p, t);
-        panel(p, 75, 56, 120, 86, C.navy, C.steelL);
-        R(p, 125, 142, 20, 10, C.ink); R(p, 105, 152, 60, 5, C.ink); R(p, 106, 153, 58, 3, C.steel);
-        // spinning cube on screen (rotating iso square)
-        const a = t * 2, cx = 135, cy = 92, s = 18;
-        const pt = (k) => [cx + Math.cos(a + k * Math.PI / 2) * s, cy + Math.sin(a + k * Math.PI / 2) * s * 0.5];
-        const top = [0, 1, 2, 3].map(pt);
-        const H = 18;
-        for (let k = 0; k < 4; k++) { const q1 = top[k], q2 = top[(k + 1) % 4]; if (q1[1] + q2[1] > 2 * cy - 2) poly(p, [q1, q2, [q2[0], q2[1] + H], [q1[0], q1[1] + H]], k % 2 ? C.cubeL : C.cubeR); }
-        poly(p, top, C.cubeT);
-        mascot(p, 60, 226, t, { talk: 1 });
+        world(p, t, { mrt: false });
+        // station: ceiling beam, pillars, floor
+        R(p, 0, 46, 270, 6, C.ink); R(p, 0, 47, 270, 4, '#d6d0be');
+        for (const x of [8, 248]) { R(p, x, 52, 14, 174, C.ink); R(p, x + 1, 52, 12, 174, '#e9e2d0'); R(p, x + 9, 52, 4, 174, '#cfc6ad'); }
+        R(p, 0, 204, 270, 22, GREYPL); R(p, 0, 204, 270, 2, C.yellow); for (let x = 0; x < 270; x += 18) R(p, x, 206, 1, 20, GREYP);
+        // hanging sign
+        R(p, 70, 52, 2, 22 + sy, C.ink); R(p, 198, 52, 2, 22 + sy, C.ink);
+        R(p, 36, 74 + sy, 198, 38, C.ink); R(p, 37, 75 + sy, 196, 36, '#2b2f3a'); R(p, 37, 75 + sy, 196, 3, C.yellow);
+        mascot(p, 135, 204, t, { talk: 1, wave: 1 });
       }, (ctx) => {
         titleChip(ctx, [['Link', C.red], [TITLE.replace(/^Link/, ''), C.navy]], 540, 112, range(t, 0.05, 0.4), 54);
-        const k = ease.outBack(clamp((t - 0.4) / 0.3), 2);
         if (k > 0) {
-          ctx.save(); ctx.translate(540, 720); ctx.scale(k, k); ctx.font = F.title(54); const w = ctx.measureText(CHIP).width + 60;
-          ctx.fillStyle = C.ink; ctx.fillRect(-w / 2 + 7, -36, w, 80); ctx.fillStyle = C.red; ctx.fillRect(-w / 2, -43, w, 80);
-          label(ctx, CHIP, 0, -2, { font: F.title(54), color: C.white }); ctx.restore();
+          label(ctx, CHIP, 540, (95 + sy) * 4, { font: F.title(54), color: C.white });
           const b = Math.abs(Math.sin(t * 6)) * 18; ctx.fillStyle = C.white; ctx.strokeStyle = C.navy; ctx.lineWidth = 8;
-          ctx.beginPath(); ctx.moveTo(500, 790 + b); ctx.lineTo(580, 790 + b); ctx.lineTo(540, 840 + b); ctx.closePath(); ctx.stroke(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(500, 500 + b); ctx.lineTo(580, 500 + b); ctx.lineTo(540, 550 + b); ctx.closePath(); ctx.stroke(); ctx.fill();
         }
       });
     },
