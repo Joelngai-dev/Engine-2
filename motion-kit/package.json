@@ -1,0 +1,15 @@
+{
+  "name": "motion-kit",
+  "version": "1.0.0",
+  "description": "Three.js B-roll and overlay generator for 9:16 talking-head shorts",
+  "scripts": {
+    "render": "node render.cjs",
+    "stills": "node render.cjs --stills 0.5,2,4",
+    "preview": "npx --yes http-server -c-1 -p 8080 . -o \"/index.html?scene=broll-01-one-percent&preview\""
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.1",
+    "three": "^0.170.0"
+  },
+  "private": true
+}
