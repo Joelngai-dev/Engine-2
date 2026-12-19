@@ -84,8 +84,10 @@ Recheck the star count on the day you post, because it moves daily.
 | `out/overlays/px-cap-17-full.png` | The "built for AI" caption placed lower (y 1460) for the full-frame beat |
 | `out/px/px-kit-preview.mp4` | 44 s preview: every card in script order, captions on, a placeholder where the webcam goes |
 | `out/px/px-cards-contact.jpg` | Contact sheet of the 12 split-screen cards |
-| `out/overlays/px-sprites.png` | Mascot sprite sheet: idle, bulb lit, walk A/B, talk, wave, facing left |
+| `out/overlays/px-sprites.png` | Mascot sprite sheet: idle, idle bob, walk A/B, talk, wave, facing left |
 | `src/pixel.js` | The pixel library: world, props, mascot, title chip, fonts |
+
+**Mascot.** The default is `char=muse`, a pixel version of the Muse plush: fuzzy beige body, cream face window, dot eyes, blush and a small smile. Add `char=robot` to `--args` for the CRT robot.
 
 **World themes.** The default is `theme=sg`, a Singapore heartland: HDB blocks with painted stripes and void decks, an MRT viaduct with a passing train, palms and rain trees, the CBD skyline in the haze and terracotta pavers. Add `theme=classic` to `--args` for the first kit's generic city.
 

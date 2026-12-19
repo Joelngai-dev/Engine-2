@@ -1,5 +1,5 @@
 // Pixel split card: output tokens as coin stacks. Params: a, b, av, bv, badge, note.
-import { stage, world, coin, termi, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, coin, mascot, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
 
 export default async function (params) {
   const g = (k, d) => params.get(k) || d;
@@ -16,7 +16,7 @@ export default async function (params) {
         const ma = stack(80, na, ka), mb = stack(190, nb, kb);
         if (ka < 1) coin(p, 77, 60 + Math.round(((t * 4) % 1) * (154 - ma * 6 - 60)));
         if (kb < 1 && mb < nb) coin(p, 187, 60 + Math.round(((t * 4) % 1) * (154 - mb * 6 - 60)));
-        termi(p, 240, 226, t, { face: -1, talk: t > 2.2 ? 1 : 0 });
+        mascot(p, 240, 226, t, { face: -1, talk: t > 2.2 ? 1 : 0 });
       }, (ctx) => {
         titleChip(ctx, [['Output ', C.navy], ['tokens', C.red]], 540, 112, range(t, 0.05, 0.4));
         const va = Math.round(AV * ka), vb = Math.round(BV * kb);

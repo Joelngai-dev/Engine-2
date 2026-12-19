@@ -1,6 +1,6 @@
 // Pixel split card: GitHub-style star button counting up, stars raining.
 // Params: to (final count), days, sub.
-import { stage, world, card, star, termi, titleChip, label, C, F, R, range, ease, clamp, rng } from '../pixel.js';
+import { stage, world, card, star, mascot, titleChip, label, C, F, R, range, ease, clamp, rng } from '../pixel.js';
 
 export default async function (params) {
   const TO = +(params.get('to') || 32657), DAYS = params.get('days') || '17', SUB = params.get('sub') || `in ${DAYS} days`;
@@ -17,7 +17,7 @@ export default async function (params) {
         card(p, 55, 74, 160, 44);
         R(p, 120, 76, 1, 40, C.creamD);
         star(p, 76, 94, 2, Math.floor(t * 4) % 2 ? C.yellow : C.cubeL);
-        termi(p, 222, 226, t, { face: -1, talk: t > 2.6 ? 1 : 0 });
+        mascot(p, 222, 226, t, { face: -1, talk: t > 2.6 ? 1 : 0 });
       }, (ctx) => {
         titleChip(ctx, [['On GitHub', C.navy]], 540, 112, range(t, 0.05, 0.4));
         label(ctx, 'Star', 98 * 4 - 8, 96 * 4, { font: F.body(44), color: C.navy, align: 'left' });

@@ -1,6 +1,6 @@
 // Pixel split card: the repo card with "open source" and "free" chips.
 // Params: name, vis, c1, c2, c3.
-import { stage, world, card, cube, termi, titleChip, label, drop, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, card, cube, mascot, titleChip, label, drop, C, F, R, range, ease, clamp } from '../pixel.js';
 
 export default async function (params) {
   const g = (k, d) => params.get(k) || d;
@@ -16,7 +16,7 @@ export default async function (params) {
         // repo glyph: little book
         R(p, 44, 74 + dy, 14, 18, C.ink); R(p, 45, 75 + dy, 12, 16, C.steel); R(p, 47, 75 + dy, 1, 16, C.navy);
         cube(p, 212, 70 + dy, 12);
-        termi(p, 128, 226, t, { wave: t > 0.8 ? 1 : 0 });
+        mascot(p, 128, 226, t, { wave: t > 0.8 ? 1 : 0 });
       }, (ctx) => {
         titleChip(ctx, [['Sculta', C.red]], 540, 112, range(t, 0.05, 0.4));
         label(ctx, NAME, 66 * 4, (83 + dy) * 4, { font: F.title(64), color: C.navy, align: 'left' });

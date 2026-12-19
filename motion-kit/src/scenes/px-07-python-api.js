@@ -1,6 +1,6 @@
 // Pixel split card: a scripting API built for humans. Code types out, the pipe to the app clogs.
 // Params: l1, l2, l3 (code lines).
-import { stage, world, panel, termi, titleChip, label, C, F, R, range, clamp } from '../pixel.js';
+import { stage, world, panel, mascot, titleChip, label, C, F, R, range, clamp } from '../pixel.js';
 
 export default async function (params) {
   const L = [params.get('l1') || 'import bpy', params.get('l2') || 'bpy.ops.mesh.primitive_cube_add()', params.get('l3') || 'bpy.ops.object.modifier_add(...)'];
@@ -21,7 +21,7 @@ export default async function (params) {
         R(p, 118, py + 2, 10, 2, C.white); R(p, 118, py + 8, 10, 2, C.white);
         // octagon "stop" at the far end
         R(p, 232, 158, 30, 34, C.ink); R(p, 236, 154, 22, 42, C.ink); R(p, 233, 159, 28, 32, C.navy2); R(p, 237, 155, 20, 40, C.navy2);
-        termi(p, 222, 226, t, { face: -1 });
+        mascot(p, 222, 226, t, { face: -1 });
       }, (ctx) => {
         titleChip(ctx, [["Blender's ", C.navy], ['Python API', C.red]], 540, 112, range(t, 0.05, 0.4));
         L.forEach((s, i) => {

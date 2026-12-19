@@ -1,6 +1,6 @@
 // Pixel split card: call to action. A monitor showing a spinning cube, chip with a bouncing arrow.
 // Params: title, chip.
-import { stage, world, panel, poly, termi, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, panel, poly, mascot, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
 
 export default async function (params) {
   const TITLE = params.get('title') || 'Link + full setup guide', CHIP = params.get('chip') || 'Description below';
@@ -19,7 +19,7 @@ export default async function (params) {
         const H = 18;
         for (let k = 0; k < 4; k++) { const q1 = top[k], q2 = top[(k + 1) % 4]; if (q1[1] + q2[1] > 2 * cy - 2) poly(p, [q1, q2, [q2[0], q2[1] + H], [q1[0], q1[1] + H]], k % 2 ? C.cubeL : C.cubeR); }
         poly(p, top, C.cubeT);
-        termi(p, 60, 226, t, { talk: 1 });
+        mascot(p, 60, 226, t, { talk: 1 });
       }, (ctx) => {
         titleChip(ctx, [['Link', C.red], [TITLE.replace(/^Link/, ''), C.navy]], 540, 112, range(t, 0.05, 0.4), 54);
         const k = ease.outBack(clamp((t - 0.4) / 0.3), 2);

@@ -1,7 +1,7 @@
 // FULL-FRAME pixel card (1080×1920): "Inside the engine". Blueprint grid, code on the left,
 // a CNC drill cuts four corner holes in a plate, the mascot rides a rail at the bottom.
 // Params: title, code1, code2.
-import { stage, blueprint, panel, rail, termi, titleChip, label, poly, disc, R, C, F, range, ease, clamp, lerp } from '../pixel.js';
+import { stage, blueprint, panel, rail, mascot, titleChip, label, poly, disc, R, C, F, range, ease, clamp, lerp } from '../pixel.js';
 
 export default async function (params) {
   const TITLE = params.get('title') || 'Inside Sculta';
@@ -45,7 +45,7 @@ export default async function (params) {
         if (down > 0.95) for (let i = 0; i < 6; i++) { const a = t * 30 + i; R(p, Math.round(hx + Math.cos(a) * (5 + (i % 3) * 2)), Math.round(hy0 + 4 + Math.sin(a) * 2), 1, 1, i % 2 ? C.yellow : C.cubeE); }
         // rail + mascot riding
         rail(p, 0, 420, 270);
-        termi(p, Math.round(lerp(40, 230, t / DUR)), 420, t, { walk: 4 });
+        mascot(p, Math.round(lerp(40, 230, t / DUR)), 420, t, { walk: 4 });
       }, (ctx) => {
         titleChip(ctx, [[TITLE, C.navy]], 540, 150, range(t, 0.05, 0.4), 64);
         CODE.forEach((s, i) => { const k = clamp((t - 0.3 - i * 0.5) / 0.5), n = Math.floor(s.length * k); if (n > 0) label(ctx, s.slice(0, n), 26 * 4, (88 + i * 26) * 4, { font: F.mono(52), color: i ? C.cubeT : C.mint, align: 'left' }); });

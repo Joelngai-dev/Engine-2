@@ -253,6 +253,67 @@ export function termi(p, x, y, t, { walk = 0, face = 1, talk = 0, blinkSeed = 3,
   if (wave) { const up = Math.floor(t * 6) % 2; R(p, x + 9, by + 6 - up * 2, 2, 2, C.mLine); R(p, x + 11, by + 3 - up * 2, 2, 4, C.mLine); }
 }
 
+// ---------- mascot: Muse, a fuzzy beige plush with a cream face window ----------
+const M = { fur: '#e9dcc4', furL: '#f5ede0', furD: '#d6c4a3', furDD: '#c7b391', rim: '#d9c7a6', line: '#5e4a35', face: '#fcebd0', faceD: '#f3dcb8', eye: '#1b1515', blush: '#f4aaa0' };
+// half-width per row: hood (narrow), shoulders, round belly, hips
+const MUSE_HW = [4, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 10, 10, 9, 8, 7];
+const MUSE_FUZZ = (() => { const r = rng(5); return MUSE_HW.map(() => [r() < 0.3 ? 1 : 0, r() < 0.3 ? 1 : 0]); })();
+const MUSE_SPECK = (() => { const r = rng(9); return Array.from({ length: 22 }, () => [Math.floor(r() * 20) - 10, 13 + Math.floor(r() * 13), r() < 0.55]); })();
+const FACE_W = [3, 5, 6, 6, 6, 6, 6, 5, 3];
+// (x, y) = point between the feet on the ground. Same options as the robot.
+export function muse(p, x, y, t, { walk = 0, face = 1, talk = 0, blinkSeed = 3, wave = 0 } = {}) {
+  x = Math.round(x); y = Math.round(y);
+  const ph = walk ? Math.floor(t * walk * 2) % 2 : 0;
+  const bob = walk ? ph : (Math.floor(t * 1.2) % 2);
+  const H = MUSE_HW.length, top = y - 3 - H - bob;
+  R(p, x - 11, y - 1, 22, 2, 'rgba(40,30,20,0.28)'); R(p, x - 8, y + 1, 16, 1, 'rgba(40,30,20,0.18)'); // ground shadow
+  // legs: short, wide, close together
+  for (const [lx, lift] of [[x - 7, walk && ph ? 1 : 0], [x + 1, walk && !ph ? 1 : 0]]) {
+    R(p, lx, y - 5 - lift, 6, 5, M.line); R(p, lx + 1, y - 5 - lift, 4, 4, M.fur); R(p, lx + 1, y - 2 - lift, 4, 1, M.furD);
+  }
+  // arms: soft lumps hanging at the sides, drawn first so the body overlaps their inner edge
+  const swing = walk ? (ph ? 1 : -1) : 0;
+  const arm = (side, dy) => {
+    const ax = side < 0 ? x - 16 : x + 10, ay = top + 13 + dy;
+    R(p, ax + 1, ay, 4, 12, M.line); R(p, ax, ay + 1, 6, 10, M.line);
+    R(p, ax + 1, ay + 1, 4, 10, M.fur); R(p, ax + 2, ay + 11, 2, 0, M.fur);
+    R(p, ax + (side < 0 ? 1 : 3), ay + 8, 2, 3, M.furD);
+  };
+  arm(-1, swing);
+  if (wave) {
+    const up = Math.floor(t * 6) % 2, ax = x + 10, ay = top + 4 - up;
+    R(p, ax + 1, ay, 4, 13, M.line); R(p, ax, ay + 1, 6, 11, M.line); R(p, ax + 1, ay + 1, 4, 11, M.fur); R(p, ax + 2, ay + 1, 2, 2, M.furL);
+  } else arm(1, -swing);
+  // body silhouette with a fuzzy edge
+  MUSE_HW.forEach((hw, r) => { const [fl, fr] = MUSE_FUZZ[r]; R(p, x - hw - 1 - fl, top + r, 2 * hw + 2 + fl + fr, 1, M.line); });
+  R(p, x - MUSE_HW[0] + 1, top - 1, 2 * MUSE_HW[0] - 2, 1, M.line);
+  R(p, x - MUSE_HW[H - 1], top + H, 2 * MUSE_HW[H - 1], 1, M.line);
+  MUSE_HW.forEach((hw, r) => {
+    const yy = top + r; R(p, x - hw, yy, 2 * hw, 1, M.fur);
+    R(p, x + hw - 2, yy, 2, 1, M.furD);                       // right-side shade
+    if (r < 3) R(p, x - hw + 1, yy, 3, 1, M.furL);            // light on the hood
+    if (r > H - 4) R(p, x - hw, yy, 2 * hw, 1, M.furD);       // shade under the belly
+  });
+  R(p, x - 6, top + 13, 6, 1, M.furL); R(p, x - 7, top + 14, 3, 1, M.furL); // belly highlight
+  for (const [sx, sy, lt] of MUSE_SPECK) { const hw = MUSE_HW[sy]; if (Math.abs(sx) < hw - 2) R(p, x + sx, top + sy, 1, 1, lt ? M.furL : M.furD); }
+  // face window with a fur rim
+  const fx = x + (face < 0 ? -1 : 0), fy = top + 3;
+  FACE_W.forEach((w, r) => R(p, fx - w - 1, fy + r, 2 * w + 2, 1, M.rim));
+  FACE_W.forEach((w, r) => { if (r === 0 || r === FACE_W.length - 1) return; const ww = w - (r === 1 || r === FACE_W.length - 2 ? 1 : 0); R(p, fx - ww, fy + r, 2 * ww, 1, M.face); });
+  R(p, fx - 5, fy + 7, 10, 1, M.faceD);
+  // eyes, blink, blush, mouth
+  const rr = rng(blinkSeed); let blink = false; for (let k = 0, tt = 0.8 + rr() * 2; k < 20; k++, tt += 2 + rr() * 2.4) if (t > tt && t < tt + 0.12) blink = true;
+  if (blink) { R(p, fx - 4, fy + 4, 2, 1, M.eye); R(p, fx + 2, fy + 4, 2, 1, M.eye); }
+  else { R(p, fx - 4, fy + 3, 2, 2, M.eye); R(p, fx + 2, fy + 3, 2, 2, M.eye); }
+  R(p, fx - 6, fy + 5, 2, 1, M.blush); R(p, fx + 4, fy + 5, 2, 1, M.blush);
+  if (talk && Math.sin(t * 22) > 0) { R(p, fx - 2, fy + 5, 3, 2, M.eye); R(p, fx - 1, fy + 6, 1, 1, M.blush); }
+  else { R(p, fx - 2, fy + 5, 1, 1, M.eye); R(p, fx - 1, fy + 6, 2, 1, M.eye); R(p, fx + 1, fy + 5, 1, 1, M.eye); }
+}
+
+// The mascot every scene uses: ?char=muse (default) or ?char=robot.
+export const CHAR = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('char')) || 'muse';
+export function mascot(p, x, y, t, o) { return CHAR === 'robot' ? termi(p, x, y, t, o) : muse(p, x, y, t, o); }
+
 // ---------- hi-res text ----------
 export const F = {
   title: (s = 58) => `700 ${s}px "Pixelify Sans"`,

@@ -1,6 +1,6 @@
 // Pixel split card: an AI agent driving a heavy 3D app. A token meter drains, coins fly into a box that just says "...".
 // Params: a (agent label), b (app label).
-import { stage, world, panel, box, coin, termi, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, panel, box, coin, mascot, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
 
 export default async function (params) {
   const A = params.get('a') || 'AI agent', B = params.get('b') || 'Blender';
@@ -26,7 +26,7 @@ export default async function (params) {
         }
         // loading dots in the app box
         for (let i = 0; i < 3; i++) R(p, 196 + i * 12, 150, 6, 6, Math.floor(t * 3) % 4 > i ? C.white : C.steel);
-        termi(p, 114, 226, t, { face: 1, talk: 0 });
+        mascot(p, 114, 226, t, { face: 1, talk: 0 });
       }, (ctx) => {
         titleChip(ctx, [[A, C.red], [' + ' + B, C.navy]], 540, 112, range(t, 0.05, 0.4));
         label(ctx, 'TOKENS', 44 * 4, 236 * 4 - 30, { font: F.cap(28), color: C.white, stroke: C.navy, sw: 10 });

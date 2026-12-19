@@ -1,6 +1,6 @@
 // Pixel split card: cold start race. Two lanes; the slow bar crawls, the fast one snaps full.
 // Params: a, b (lane names), ams, bms (milliseconds), badge.
-import { stage, world, panel, box, termi, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, panel, box, mascot, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
 
 export default async function (params) {
   const g = (k, d) => params.get(k) || d;
@@ -19,7 +19,7 @@ export default async function (params) {
           const w = Math.round(160 * k); if (w > 0) { R(p, 78, y + 2, w, 14, col); R(p, 78, y + 2, w, 2, i ? C.cubeT : C.steelL); }
           for (let x = 78; x < 238; x += 16) R(p, x, y + 18, 1, 2, C.steel);
         }
-        termi(p, 30 + Math.round(t * 30) % 300 - 20, 226, t, { walk: 6 });
+        mascot(p, 30 + Math.round(t * 30) % 300 - 20, 226, t, { walk: 6 });
       }, (ctx) => {
         titleChip(ctx, [['Cold start', C.red], [' + GLB export', C.navy]], 540, 112, range(t, 0.05, 0.4), 52);
         label(ctx, A, 70 * 4 - 20, 101 * 4, { font: F.body(40), color: C.white, align: 'right' });

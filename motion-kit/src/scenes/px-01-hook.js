@@ -1,7 +1,7 @@
 // Pixel split-screen card (top half, 1080×960): "Blender for AI agents".
 // A hydraulic press stamps a raw block into a 3D cube on a conveyor; the mascot walks in and waves.
 // Params: a (red word), b (rest of the title), press (press label).
-import { stage, world, conveyor, cube, panel, hazard, sparks, termi, titleChip, label, C, F, R, range, ease, lerp } from '../pixel.js';
+import { stage, world, conveyor, cube, panel, hazard, sparks, mascot, titleChip, label, C, F, R, range, ease, lerp } from '../pixel.js';
 
 export default async function (params) {
   const A = params.get('a') || 'Blender', B = params.get('b') || ' for AI agents', PRESS = params.get('press') || '3D MODELING';
@@ -29,7 +29,7 @@ export default async function (params) {
         hazard(p, 82, hy + 12, 106, 3, 0);
         if (t > 0.85) sparks(p, 135, 150, t - 0.85, 12, 4, 0.55);
         const tx = t < 1.2 ? Math.round(lerp(-15, 40, range(t, 0, 1.2))) : 40;
-        termi(p, tx, 226, t, { walk: t < 1.2 ? 4 : 0, wave: t > 1.4 && t < 2.4 ? 1 : 0 });
+        mascot(p, tx, 226, t, { walk: t < 1.2 ? 4 : 0, wave: t > 1.4 && t < 2.4 ? 1 : 0 });
       }, (ctx) => {
         titleChip(ctx, [[A, C.red], [B, C.navy]], 540, 112, range(t, 0.05, 0.4));
         label(ctx, PRESS, 540, (hy + 6.5) * 4, { font: F.cap(26), color: C.white });

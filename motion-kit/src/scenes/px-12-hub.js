@@ -1,6 +1,6 @@
 // Pixel split card: one engine, any agent. A hub with cables to four agent tags, pulses flowing.
 // Params: hub, t1..t4.
-import { stage, world, panel, cube, termi, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, panel, cube, mascot, titleChip, label, C, F, R, range, ease, clamp } from '../pixel.js';
 
 export default async function (params) {
   const HUB = params.get('hub') || 'Sculta';
@@ -25,7 +25,7 @@ export default async function (params) {
         });
         panel(p, HC[0] - 30, HC[1] - 26, 60, 52, C.navy, C.steelL);
         cube(p, HC[0], HC[1] - 18, 11);
-        termi(p, 135, 226, t, { wave: 1 });
+        mascot(p, 135, 226, t, { wave: 1 });
       }, (ctx) => {
         titleChip(ctx, [['One ', C.navy], ['engine', C.red]], 540, 112, range(t, 0.05, 0.4));
         label(ctx, HUB, HC[0] * 4, (HC[1] + 17) * 4, { font: F.cap(26), color: C.white });

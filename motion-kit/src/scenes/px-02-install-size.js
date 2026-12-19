@@ -1,6 +1,6 @@
 // Pixel split card: install size. A tall server rack (the big install) vs a tiny chip (the native engine).
 // Params: big, bigSub, small, smallSub, badge.
-import { stage, world, panel, box, rail, cube, termi, titleChip, label, drop, C, F, R, range, ease, clamp } from '../pixel.js';
+import { stage, world, panel, box, rail, cube, mascot, titleChip, label, drop, C, F, R, range, ease, clamp } from '../pixel.js';
 
 export default async function (params) {
   const g = (k, d) => params.get(k) || d;
@@ -27,7 +27,7 @@ export default async function (params) {
         for (let k = 0; k < 6; k++) { R(p, cx - 26, cy + 12 + k * 4, 4, 2, C.steelL); R(p, cx + 22, cy + 12 + k * 4, 4, 2, C.steelL); }
         box(p, cx - 21, cy + 9, 42, 28, C.navy2, C.steelL);
         cube(p, cx, cy - 14, 10);
-        termi(p, 250, 226, t, { face: -1 });
+        mascot(p, 250, 226, t, { face: -1 });
       }, (ctx) => {
         titleChip(ctx, [['Install size', C.navy]], 540, 112, range(t, 0.05, 0.4));
         if (t > 0.45) { label(ctx, BIG, (34 + 37) * 4, (70 + dy1 + 75) * 4, { font: F.num(52), color: C.white, stroke: C.ink, sw: 14 }); label(ctx, BIGS, (34 + 37) * 4, (70 + dy1) * 4 - 30, { font: F.cap(30), color: C.white, stroke: C.navy, sw: 10 }); }
