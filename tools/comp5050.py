@@ -3,7 +3,7 @@ compose(t, eng, th, chunks) -> 1080x1920 RGB.  eng = engine frame (1080x1920), t
 """
 import json, math
 from functools import lru_cache
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import ImageChops, Image, ImageDraw, ImageFont, ImageFilter
 import assets5050 as A
 
 W, H = 1080, 1920
@@ -139,17 +139,59 @@ def card(img, t, eng):
     img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(30)), (0, CARD_Y + A.CH - 70))
     cc = c.copy(); cc.putalpha(card_mask())
     lay = Image.new('RGBA', fr.size, (0, 0, 0, 0)); lay.alpha_composite(cc, (60, 60)); lay.alpha_composite(fr)
+    # cut accent: RGB split + white flash for the first few frames of a new card
+    dt = t - a
+    if a > 0 and dt < 0.14:
+        k = 1 - dt / 0.14
+        r, g, b, al = lay.split()
+        off = int(16 * k)
+        r = ImageChops.offset(r, off, 0); b = ImageChops.offset(b, -off, 0)
+        lay = Image.merge('RGBA', (r, g, b, al))
+        fl = Image.new('RGBA', lay.size, (255, 255, 255, int(120 * k)))
+        fl.putalpha(ImageChops.multiply(fl.getchannel('A'), al))
+        lay.alpha_composite(fl)
     A.put(img, lay, W / 2, CARD_Y + A.CH / 2, s)
+
+
+PUNCH = [4.36, 8.40, 12.86, 15.76, 21.86, 24.42, 27.94, 31.52]   # key words: punch the talking head in
+
+
+def th_zoom(t):
+    z = 1.0
+    for p in PUNCH:
+        if t >= p:
+            dt = t - p
+            if dt < 0.08:
+                k = A.ease(dt / 0.08)
+            elif dt < 1.3:
+                k = 1
+            else:
+                k = max(0, 1 - (dt - 1.3) / 0.35)
+            z = max(z, 1 + 0.13 * k)
+    return z
+
+
+def th_half(th, t):
+    z = th_zoom(t)
+    x0, y0, x1, y1 = TH_CROP
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2 + 20
+    w, h = (x1 - x0) / z, (y1 - y0) / z
+    box = (cx - w / 2, max(0, cy - h / 2), cx + w / 2, max(0, cy - h / 2) + h)
+    return th.resize((W, 960), Image.LANCZOS, box=box)
 
 
 def compose(t, eng, th, chunks):
     img = Image.new('RGBA', (W, H), BLACK + (255,))
     if any(a <= t < b for a, b in FULL):
-        big = th.resize((1224, 2132), Image.LANCZOS).crop((72, 120, 72 + W, 120 + H))
+        a0, b0 = next((a, b) for a, b in FULL if a <= t < b)
+        z = 1 + 0.06 * (t - a0) / (b0 - a0)          # slow push-in
+        sw, sh = 720 * W / 1224 / z, 1254 * H / 2132 / z
+        cx, cy = (72 + W / 2) * 720 / 1224, (120 + H / 2) * 1254 / 2132
+        big = th.resize((W, H), Image.LANCZOS, box=(cx - sw / 2, cy - sh / 2, cx + sw / 2, cy + sh / 2))
         img.paste(big, (0, 0))
         caption(img, chunks, t, 1450)
         return img.convert('RGB')
-    img.paste(th.crop(TH_CROP).resize((W, 960), Image.LANCZOS), (0, 960))
+    img.paste(th_half(th, t), (0, 960))
     # neon seam line
     seam = A.neon((W, 40), lambda p: p.line([(0, 20), (W, 20)], w=4), A.CYAN, w=3, glow=0.7)
     img.alpha_composite(seam, (0, 940))

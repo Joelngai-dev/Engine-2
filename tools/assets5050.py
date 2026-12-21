@@ -376,7 +376,13 @@ def card_breakdown(t):
         y = 210 + i * 130
         s = pop(t, tc - 0.05, 0.3)
         if s <= 0:
-            d.rounded_rectangle([60, y - 50, CW - 60, y + 50], 20, outline=(40, 42, 52), width=2)
+            d.rounded_rectangle([60, y - 50, CW - 60, y + 50], 20, fill=(18, 20, 26), outline=(48, 50, 62), width=2)
+            ri = icon(ic, (70, 74, 88), 80, 6); im.alpha_composite(fade(ri, 0.6), (int(122 - ri.width / 2), int(y - ri.height / 2)))
+            d.text((184, y - 10), lab, font=F(40), fill=(70, 74, 88), anchor='lm')
+            # scanning shimmer = vidIQ still analysing this row
+            sx = 60 + ((t * 1.6 + i * 0.3) % 1.0) * (CW - 120)
+            sh = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); ImageDraw.Draw(sh).rectangle([sx - 40, y - 48, sx + 40, y + 48], fill=col + (60,))
+            im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
             continue
         row = Image.new('RGBA', (CW - 120, 104), (0, 0, 0, 0)); rd = ImageDraw.Draw(row)
         rd.rounded_rectangle([0, 0, CW - 121, 103], 20, fill=(24, 26, 34), outline=col, width=3)
@@ -402,10 +408,28 @@ def card_voice(t):
         d.rounded_rectangle([80, 170 + i * 32, 80 + w * 0.95, 186 + i * 32], 8, fill=(150, 150, 160) if i else ORANGE)
     # arrow
     flow_line(im, (380, 300), (470, 300), t, 21.55, ORANGE, 0.3)
+    # blinking typing cursor while Claude writes
+    if t < 21.7 and int(t * 4) % 2 == 0:
+        cy = 170 + max(0, n - 1) * 32
+        d.rectangle([80 + [250, 220, 260, 180, 240, 200, 255, 150, 230, 210, 170][max(0, n - 1)] * 0.95 + 8, cy - 4, 80 + [250, 220, 260, 180, 240, 200, 255, 150, 230, 210, 170][max(0, n - 1)] * 0.95 + 14, cy + 20], fill=ORANGE)
+    # placeholder: empty voice slot waiting for the clone
+    if t < 21.86 + 0.2:
+        fade = 1 - max(0, min(1, (t - 21.86) / 0.2))
+        ph = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); pd = ImageDraw.Draw(ph)
+        for k in range(0, 360, 20):
+            pd.arc([565, 115, 715, 265], k, k + 11, fill=(80, 84, 98, 255), width=4)
+        pd.text((640, 190), '?', font=F(80), fill=(80, 84, 98, 255), anchor='mm')
+        for i in range(17):
+            x = 505 + i * 16
+            h = 3 + 2 * abs(math.sin(t * 3 + i))
+            pd.line([(x, 400 - h), (x, 400 + h)], fill=(70, 74, 88, 255), width=7)
+        pd.text((640, 480), 'no voice yet', font=F(28, 'Bold'), fill=(90, 94, 108, 255), anchor='mm')
+        ph.putalpha(ph.getchannel('A').point(lambda v: int(v * fade)))
+        im.alpha_composite(ph)
     # clone avatar + waveform
     s = pop(t, 21.86, 0.35)
     if s > 0:
-        av = clone_avatar(150)
+        av = clone_avatar(180)
         put(im, av, 640, 190, s)
     if t >= 22.14:
         k = min(1, (t - 22.14) / 0.3)
@@ -425,7 +449,7 @@ def card_voice(t):
 def clone_avatar(size):
     src = Image.open('/home/user/Engine-2/opening_frame.png').convert('RGBA')
     w, h = src.size
-    face = src.crop((int(w * 0.18), int(h * 0.12), int(w * 0.82), int(h * 0.12 + w * 0.64))).resize((size, size), Image.LANCZOS)
+    face = src.crop((125, 270, 615, 760)).resize((size, size), Image.LANCZOS)   # centred on the face
     m = Image.new('L', (size, size)); ImageDraw.Draw(m).ellipse([0, 0, size - 1, size - 1], fill=255)
     out = Image.new('RGBA', (size + 40, size + 40), (0, 0, 0, 0))
     ring = neon((size + 40, size + 40), lambda p: p.ellipse((14, 14, size + 26, size + 26)), GREEN, w=5)
@@ -452,20 +476,27 @@ def card_pipeline(t):
         im.alpha_composite(neon((CW, CH), lambda p: p.line([(122, 450), (max(123, x1 - 12), 450)], w=24), GREEN, w=8, glow=0.6, core=False))
         label(d, (CW / 2, 520), 'RENDERING…' if prog < 1 else 'VIDEO READY', 34, GREEN if prog >= 1 else (170, 175, 190))
     # little Clawd doing the work
-    put_sprite(im, 'clawd', t, 26.82, 800, 520, 130)
+    put_sprite(im, 'clawd', t, 26.82, 790, 515, 175)
     return im
 
 
 def card_payoff(t):
     """29.62-32.94 one viral link -> my own short, in one chat."""
     im = blank(); d = ImageDraw.Draw(im)
-    s = pop(t, 30.10, 0.3)
+    s = pop(t, 29.66, 0.3)
     if s > 0:
         chip = Image.new('RGBA', (330, 120), (0, 0, 0, 0)); cd = ImageDraw.Draw(chip)
         cd.rounded_rectangle([0, 0, 329, 119], 60, fill=(26, 28, 36), outline=CYAN, width=3)
         chip.alpha_composite(sprite('tiktok', 99, 0, 90), (18, 15)); cd.text((118, 60), '1 VIRAL LINK', font=F(32), fill=WHITE, anchor='lm')
         put(im, chip, 210, 300, s)
-    flow_line(im, (390, 300), (540, 300), t, 30.9, GREEN, 0.4, 8)
+    flow_line(im, (390, 300), (540, 300), t, 30.2, GREEN, 0.6, 8)
+    if 29.9 <= t < 31.45:   # empty phone waiting, with a spinner
+        a_ = min(1, (t - 29.9) / 0.3)
+        d.rounded_rectangle([565, 95, 795, 505], 34, outline=tuple(int(v * a_) for v in (90, 94, 110)), width=4)
+        for j in range(8):
+            ang = t * 6 + j * math.pi / 4; r = 30
+            c = int(60 + 190 * (j / 7) * a_)
+            d.ellipse([680 + math.cos(ang) * r - 6, 300 + math.sin(ang) * r - 6, 680 + math.cos(ang) * r + 6, 300 + math.sin(ang) * r + 6], fill=(c, c, c))
     s2 = pop(t, 31.45, 0.35)
     if s2 > 0:
         ph = Image.new('RGBA', (230, 410), (0, 0, 0, 0)); pd = ImageDraw.Draw(ph)
@@ -521,12 +552,12 @@ def card_broll(name, t):
 # ---------- CTA ----------
 def cta_layer(t, t0, W=1080, H=960):
     im = Image.new('RGBA', (W, H), (0, 0, 0, 255)); d = ImageDraw.Draw(im)
-    d.text((W / 2, 230), 'COMMENT', font=F(62), fill=WHITE, anchor='mm')
+    d.text((W / 2 + 40, 230), 'COMMENT', font=F(62), fill=WHITE, anchor='mm')
     a = flicker(t, t0 + 0.12)
     put(im, neon_text_sign('BRAIN', GREEN), W / 2, 440, 1, a)
-    put(im, icon('bubble', CYAN, 120, 8), 200, 230, pop(t, t0 + 0.3), 1, 8 * math.sin(t * 4))
-    put_sprite(im, 'clawd_wave', t, t0 + 0.2, 880, 215, 220)
-    d.text((W / 2, 660), "and I'll send you my exact prompts", font=F(38, 'Bold'), fill=(200, 200, 205), anchor='mm')
+    put(im, icon('bubble', CYAN, 110, 8), 300, 226, pop(t, t0 + 0.3), 1, 8 * math.sin(t * 4))
+    d.text((W / 2, 640), "and I'll send you my exact prompts", font=F(38, 'Bold'), fill=(200, 200, 205), anchor='mm')
+    put_sprite(im, 'clawd_wave', t, t0 + 0.15, W / 2, 800, 520)
     return im
 
 
