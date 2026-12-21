@@ -39,7 +39,7 @@ def main():
         if s <= 0.05:
             cuts.append((0, max(0, e - 0.05)))
         elif e >= dur - 0.05:
-            cuts.append((s + 0.08, dur))
+            cuts.append((s + 0.2, dur))   # keep soft word endings
         elif e - s > a.keep:
             pad = a.keep / 2
             cuts.append((s + pad, e - pad))
