@@ -1,36 +1,32 @@
-"""50-50 compositor in the style of claude_watches_youtube_edit_v8.
-compose(t, eng, th) -> 1080x1920 RGB.  eng = engine frame (1080x1920), th = talking-head frame (720x1254).
+"""50-50 compositor, styled after claude_watches_youtube_edit_v8, with neon, cards, B-roll, 3D logos and Clawd.
+compose(t, eng, th, chunks) -> 1080x1920 RGB.  eng = engine frame (1080x1920), th = talking-head frame (720x1254).
 """
-import json
+import json, math
+from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import assets5050 as A
 
 W, H = 1080, 1920
-FD = '/usr/share/fonts/opentype/inter/'
+FD = A.FD
 F_SMALL = ImageFont.truetype(FD + 'Inter-Black.otf', 46)
-F_CAP = ImageFont.truetype(FD + 'Inter-BlackItalic.otf', 82)
-WHITE, YEL, GREEN, RED, BLACK = (255, 255, 255), (255, 214, 10), (46, 227, 107), (255, 59, 48), (0, 0, 0)
-COL = {'w': WHITE, 'g': GREEN, 'r': RED, 'y': YEL}
+WHITE, YEL, GREEN, RED, BLACK = A.WHITE, A.YEL, A.GREEN, A.RED, (0, 0, 0)
+COL = {'w': WHITE, 'g': GREEN, 'r': RED, 'y': YEL, 'c': A.CYAN, 'o': A.ORANGE}
 
-# (start, end, small line, [(word, colour), ...])
 HEADLINES = [
     (0.00, 3.70, "CLAUDE CAN'T", [("WATCH", 'r'), ("TIKTOK", 'w')]),
     (3.70, 6.36, "SO I GAVE IT", [("3", 'g'), ("TOOLS", 'w')]),
     (6.36, 10.88, "CLAUDE IS MY", [("BRAIN", 'g')]),
-    (10.88, 14.76, "TOOL 1 OF 3", [("EYES", 'g')]),
+    (10.88, 14.76, "TOOL 1 OF 3", [("EYES", 'c')]),
     (14.76, 19.16, "vidIQ GIVES ME", [("THE", 'w'), ("BREAKDOWN", 'g')]),
     (19.16, 25.52, "TOOL 2 OF 3", [("VOICE", 'g')]),
-    (25.52, 29.62, "TOOL 3 OF 3", [("HANDS", 'g')]),
+    (25.52, 29.62, "TOOL 3 OF 3", [("HANDS", 'y')]),
     (29.62, 32.94, "ONE VIRAL LINK", [("MY OWN", 'w'), ("SHORT", 'g')]),
 ]
-# full-screen talking-head cut-ins
-FULL = [(5.38, 6.36), (24.42, 25.50), (32.94, 34.24)]
+FULL = [(5.38, 6.36), (32.94, 34.24)]
 CTA_AT = 34.24
-
-# engine region that goes in the card, and card placement
 ENG_BOX = (0, 520, 1080, 1250)
-CARD_W = 900; CARD_H = int(CARD_W * (ENG_BOX[3] - ENG_BOX[1]) / (ENG_BOX[2] - ENG_BOX[0]))
-CARD_X, CARD_Y = (W - CARD_W) // 2, 300
-TH_CROP = (0, 150, 720, 790)     # 720x640 -> 1080x960 bottom half
+CARD_X, CARD_Y = (W - A.CW) // 2, 300
+TH_CROP = (0, 150, 720, 790)
 
 
 def load_words(path):
@@ -45,24 +41,39 @@ def load_words(path):
     return chunks
 
 
-def fit_font(path, text_w_fn, start, maxw):
-    s = start
-    while s > 30:
-        f = ImageFont.truetype(path, s)
-        if text_w_fn(f) <= maxw:
-            return f
-        s -= 4
-    return ImageFont.truetype(path, s)
+@lru_cache(maxsize=64)
+def glow_text(word, size, col):
+    f = ImageFont.truetype(FD + 'Inter-Black.otf', size)
+    tw = int(ImageDraw.Draw(Image.new('L', (1, 1))).textlength(word, font=f))
+    im = Image.new('RGBA', (tw + 80, size + 80), (0, 0, 0, 0)); m = Image.new('L', im.size)
+    ImageDraw.Draw(m).text((40, 40 + size * 0.5), word, font=f, fill=255, anchor='lm')
+    g = Image.new('RGBA', im.size, col + (0,)); g.putalpha(m.filter(ImageFilter.GaussianBlur(14)).point(lambda v: min(255, int(v * 1.4))))
+    im.alpha_composite(g)
+    ImageDraw.Draw(im).text((40, 40 + size * 0.5), word, font=f, fill=col, anchor='lm')
+    return im
 
 
-def headline(d, small, big):
-    d.text((W / 2, 150), small, font=F_SMALL, fill=WHITE, anchor='mm')
-    sp = lambda f: d.textlength(' ', font=f)
-    tw = lambda f: sum(d.textlength(w, font=f) for w, _ in big) + sp(f) * (len(big) - 1)
-    f = fit_font(FD + 'Inter-Black.otf', tw, 104, 980)
-    x = (W - tw(f)) / 2
-    for w, c in big:
-        d.text((x, 225), w, font=f, fill=COL[c], anchor='lm'); x += d.textlength(w, font=f) + sp(f)
+def headline(img, t, a, small, big):
+    d = ImageDraw.Draw(img)
+    s0 = A.pop(t, a, 0.3)
+    if s0 > 0:
+        A.put(img, glow_text(small, 46, WHITE), W / 2, 150, s0)
+    sp = 24
+    f = None
+    for size in range(104, 40, -4):
+        f = ImageFont.truetype(FD + 'Inter-Black.otf', size)
+        tw = sum(d.textlength(w, font=f) for w, _ in big) + sp * (len(big) - 1)
+        if tw <= 980:
+            break
+    x = (W - tw) / 2
+    for i, (w, c) in enumerate(big):
+        wl = d.textlength(w, font=f)
+        s = A.pop(t, a + 0.08 + 0.07 * i, 0.3)
+        if s > 0:
+            lay = glow_text(w, f.size, COL[c]) if c != 'w' else glow_text(w, f.size, WHITE)
+            a_ = A.flicker(t, a + 0.08 + 0.07 * i) if c != 'w' else 1
+            A.put(img, lay, x + wl / 2, 228, s, max(0.25, a_))
+        x += wl + sp
 
 
 def caption(img, chunks, t, cy):
@@ -74,44 +85,61 @@ def caption(img, chunks, t, cy):
     if not cur:
         return
     words = [(w['w'] if w['w'].lower().startswith('vidiq') else w['w'].upper()).strip('.,?!:') for w in cur]
-    layer = Image.new('RGBA', (W, 220), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
-    f = F_CAP
+    layer = Image.new('RGBA', (W, 260), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    size = 82
+    f = ImageFont.truetype(FD + 'Inter-BlackItalic.otf', size)
     sp = d.textlength(' ', font=f)
     total = sum(d.textlength(w, font=f) for w in words) + sp * (len(words) - 1)
     if total > 1000:
-        f = ImageFont.truetype(FD + 'Inter-BlackItalic.otf', int(82 * 1000 / total)); sp = d.textlength(' ', font=f)
+        size = int(82 * 1000 / total); f = ImageFont.truetype(FD + 'Inter-BlackItalic.otf', size); sp = d.textlength(' ', font=f)
         total = sum(d.textlength(w, font=f) for w in words) + sp * (len(words) - 1)
     x = (W - total) / 2
-    for w, wd in zip(words, cur):
-        active = wd['s'] - 0.03 <= t
-        nxt = [z for z in cur if z['s'] > wd['s']]
-        if nxt and t >= nxt[0]['s'] - 0.03:
-            active = False
-        d.text((x, 110), w, font=f, fill=YEL if active else WHITE, anchor='lm')
-        x += d.textlength(w, font=f) + sp
+    for j, (w, wd) in enumerate(zip(words, cur)):
+        nxt = cur[j + 1]['s'] if j + 1 < len(cur) else 1e9
+        active = wd['s'] - 0.03 <= t < nxt - 0.03
+        wl = d.textlength(w, font=f)
+        if active:   # bounce the spoken word
+            sc = 0.85 + 0.15 * A.eob(min(1, max(0, (t - wd['s']) / 0.14)))
+            fa = ImageFont.truetype(FD + 'Inter-BlackItalic.otf', max(10, int(size * sc * 1.06)))
+            d.text((x + wl / 2, 130), w, font=fa, fill=YEL, anchor='mm')
+        else:
+            d.text((x + wl / 2, 130), w, font=f, fill=WHITE, anchor='mm')
+        x += wl + sp
     sh = Image.new('RGBA', layer.size, (0, 0, 0, 0)); sh.putalpha(layer.getchannel('A').filter(ImageFilter.GaussianBlur(10)).point(lambda v: min(255, v * 2)))
-    img.alpha_composite(sh, (0, int(cy - 110 + 4))); img.alpha_composite(layer, (0, int(cy - 110)))
+    img.alpha_composite(sh, (0, int(cy - 130 + 5))); img.alpha_composite(layer, (0, int(cy - 130)))
 
 
-def card(img, eng):
-    # green glow under the card
-    glow = Image.new('RGBA', (W, 200), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse([260, 70, 820, 130], fill=GREEN + (150,))
-    glow = glow.filter(ImageFilter.GaussianBlur(28))
-    img.alpha_composite(glow, (0, CARD_Y + CARD_H - 70))
-    c = eng.crop(ENG_BOX).resize((CARD_W, CARD_H), Image.LANCZOS).convert('RGBA')
-    m = Image.new('L', c.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, CARD_W - 1, CARD_H - 1], 26, fill=255)
-    img.paste(c, (CARD_X, CARD_Y), m)
-    ImageDraw.Draw(img).rounded_rectangle([CARD_X, CARD_Y, CARD_X + CARD_W - 1, CARD_Y + CARD_H - 1], 26, outline=(60, 60, 64), width=3)
+@lru_cache(maxsize=16)
+def neon_frame(col):
+    pad = 60
+    return A.neon((A.CW + 2 * pad, A.CH + 2 * pad), lambda p: p.rrect((pad, pad, pad + A.CW, pad + A.CH), 28), col, w=5, glow=0.9)
 
 
-def cta(img, t):
-    d = ImageDraw.Draw(img)
-    k = min(1.0, max(0.0, (t - CTA_AT) / 0.25))
-    d.text((W / 2, 330), 'COMMENT', font=ImageFont.truetype(FD + 'Inter-Black.otf', 64), fill=WHITE, anchor='mm')
-    s = int(220 * (0.7 + 0.3 * k))
-    d.text((W / 2, 560), '\u201cBRAIN\u201d', font=ImageFont.truetype(FD + 'InterDisplay-Black.otf', s), fill=WHITE, anchor='mm')
-    d.text((W / 2, 760), "I'll send you my exact prompts", font=ImageFont.truetype(FD + 'Inter-Bold.otf', 40), fill=(200, 200, 200), anchor='mm')
+@lru_cache(maxsize=1)
+def card_mask():
+    m = Image.new('L', (A.CW, A.CH)); ImageDraw.Draw(m).rounded_rectangle([0, 0, A.CW - 1, A.CH - 1], 28, fill=255); return m
+
+
+def card(img, t, eng):
+    kind, a = A.card_at(t)
+    if kind is None:
+        return
+    if kind == 'stick':
+        c = eng.crop(ENG_BOX).resize((A.CW, A.CH), Image.LANCZOS).convert('RGBA')
+    elif kind.startswith('b:'):
+        c = A.card_broll(kind[2:], t)
+    else:
+        c = A.CARD_FN[kind](t)
+    # card enters with a quick scale pop
+    s = 0.94 + 0.06 * A.eob(min(1, (t - a) / 0.22)) if t - a < 0.22 else 1.0
+    col = A.NEON_COL.get(kind, GREEN)
+    fr = neon_frame(col)
+    glow = Image.new('RGBA', (W, 220), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([240, 80, 840, 140], fill=col + (140,))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(30)), (0, CARD_Y + A.CH - 70))
+    cc = c.copy(); cc.putalpha(card_mask())
+    lay = Image.new('RGBA', fr.size, (0, 0, 0, 0)); lay.alpha_composite(cc, (60, 60)); lay.alpha_composite(fr)
+    A.put(img, lay, W / 2, CARD_Y + A.CH / 2, s)
 
 
 def compose(t, eng, th, chunks):
@@ -122,12 +150,16 @@ def compose(t, eng, th, chunks):
         caption(img, chunks, t, 1450)
         return img.convert('RGB')
     img.paste(th.crop(TH_CROP).resize((W, 960), Image.LANCZOS), (0, 960))
+    # neon seam line
+    seam = A.neon((W, 40), lambda p: p.line([(0, 20), (W, 20)], w=4), A.CYAN, w=3, glow=0.7)
+    img.alpha_composite(seam, (0, 940))
     if t >= CTA_AT:
-        cta(img, t)
+        img.alpha_composite(A.cta_layer(t, CTA_AT).crop((0, 0, W, 940)), (0, 0))
+        img.alpha_composite(seam, (0, 940))
     else:
         for a, b, sm, bg in HEADLINES:
             if a <= t < b:
-                headline(ImageDraw.Draw(img), sm, bg)
-        card(img, eng)
-    caption(img, chunks, t, 960)
+                headline(img, t, a, sm, bg)
+        card(img, t, eng)
+    caption(img, chunks, t, 975)
     return img.convert('RGB')
