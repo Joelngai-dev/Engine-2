@@ -30,6 +30,8 @@ def main():
     ap.add_argument("--keep", type=float, default=0.15)
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--zoom", type=float, default=1.08)
+    ap.add_argument("--stretch", choices=["rubberband", "atempo"], default="atempo",
+                    help="rubberband = cleaner speech when sped up; atempo = old method")
     a = ap.parse_args()
 
     dur = duration(a.src)
@@ -76,7 +78,10 @@ def main():
         cat += f"[v{i}][a{i}]"
     f.append(f"{cat}concat=n={len(keep)}:v=1:a=1[vc][ac]")
     f.append(f"[vc]setpts=PTS/{a.speed}[v]")
-    f.append(f"[ac]atempo={a.speed}[a]")
+    if a.stretch == "rubberband" and a.speed != 1.0:
+        f.append(f"[ac]rubberband=tempo={a.speed}:pitchq=quality:transients=mixed:formant=preserved[a]")
+    else:
+        f.append(f"[ac]atempo={a.speed}[a]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.src, "-filter_complex", ";".join(f), "-map", "[v]", "-map", "[a]",
                     "-c:v", "libx264", "-crf", "18", "-c:a", "aac", "-ar", "48000", a.out], check=True)
     print(f"kept {len(keep)} pieces: " + ", ".join(f"{s:.2f}-{e:.2f}" for s, e in keep))
