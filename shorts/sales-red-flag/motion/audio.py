@@ -32,6 +32,7 @@ def tight(a, keep=.09):  # cut every silence inside a line down to `keep` second
     o.append(a[last:]); f = int(.006 * SR); r = o[0]
     for b in o[1:]: b = b.copy(); x = np.linspace(0, 1, f); b[:f] = b[:f] * x + r[-f:] * (1 - x); r = np.concatenate([r[:-f], b])
     return r
+# STORY: how fast the voice talks
 PACE = 4.65  # words a second, pauses taken out
 # crystal clear voice: every line gets the same bright, clean tone. dB in each band against the loudest one
 BANDS = [80, 150, 300, 600, 1200, 2500, 4500, 7000, 10000, 13000]; CLEAR = np.array([-7, 0, -2.5, -4.5, -7, -8.5, -13, -15.5, -23.])
@@ -60,6 +61,7 @@ def pitch(a):  # middle pitch in Hz
         c = np.correlate(x, x, "full")[799:]; k = np.argmax(c[45:230]) + 45
         if c[k] > .5 * c[0]: o.append(16000 / k)
     return float(np.median(o)) if o else 135.
+# STORY: the middle pitch of the real voice in Hz (pitch() above measures it from a recording)
 HOME = 135  # the presenter's usual pitch; takes far from it sound like someone else
 voice = np.zeros(SR * 80, np.float32); words, slots, t, out = {}, {}, .12, []
 for k, l in enumerate(L):
@@ -105,6 +107,7 @@ T = lambda i, w, n=0: [x["s"] for x in words[i] if re.sub(r"[^a-z']", "", x["w"]
 def tick(f=2600): x = tt(.05); return np.sin(2 * np.pi * f * x) * np.exp(-x * 130) * .5
 def clack(): x = tt(.12); return (np.sin(2 * np.pi * 190 * x) * np.exp(-x * 45) + .5 * hp(rng.standard_normal(len(x)), 2500) * np.exp(-x * 110)) * .7
 TR = json.load(open(HERE + "/transitions.json")); D = TR["seconds"]
+# STORY: from here to the music, every sound sits on a word of this script. T(line, "word") is when it is said
 first = {"too-high": 2, "discount": 3, "never-real": 4, "discount-chat": 5, "hands-off": 7, "compared-to-what": 8, "calm-question": 9, "three-rules": 10, "iceberg": 11, "not-sure": 13, "cut-the-price": 14, "closed-the-deal": 15, "what-scared-them": 16, "two-flags": 17, "which-one": 18}
 seen = set()
 for name, kind in TR["into"].items():
@@ -132,6 +135,7 @@ at(fx, S(11) - .2, air(S(13) - S(11), 250, 800, .9), .22); at(fx, S(16) - .2, ai
 at(fx, T(15, "closed"), sum(air(S(16) - T(15, "closed") + .1, f, f * 1.7, 3 + i * 2.3) for i, f in enumerate((500, 900, 1500))), .22)
 for w in ("tells", "you", "that", "your", "price"): at(fx, T(2, w), pop(480 + 90 * ("tells", "you", "that", "your", "price").index(w)), .4)  # the price climbs
 for n, w in enumerate(("told", "them", "your", "first", "price", "was")): at(fx, T(4, w), tick(700 + 120 * n), .5); at(fx, T(4, w), thud(), .22 + .05 * n)
+# STORY: the shape of the music
 def level(t):  # drums, bass, melody, brightness: the music follows the story
     if t < S(9) - .1: return 1, 1, 1, 1
     if t < S(10) - .06: return 0, 0, .7, .5      # the calm question: everything drops away
@@ -141,6 +145,7 @@ def level(t):  # drums, bass, melody, brightness: the music follows the story
     if t < S(18) - .06: return .5, 1, 1, 1
     return 1, 1, 1.2, 1.3
 def riser(d=.9): x = tt(d); return bp(rng.standard_normal(len(x)), 900, 7000) * (x / d) ** 3 * .35 + np.sin(2 * np.pi * (220 * x + 330 * x ** 2 / d)) * (x / d) ** 3 * .12
+# STORY: lines that get a rising sound before them
 for i in (2, 10, 18): at(fx, S(i) - .96, riser(), .8)
 wide = np.zeros(N + SR * 3)  # added left, taken away right: wide on headphones, unchanged on a phone speaker
 drop, b = S(2) - .06, 60 / 124; last = words[19][-1]["s"]; ch = [(45, 48, 52), (41, 45, 48), (48, 52, 55), (43, 47, 50)]; hz = lambda m: 440 * 2 ** ((m - 69) / 12)
@@ -166,6 +171,7 @@ i = int(last * SR); mu[i:] = 0; wide[i:] = 0; y = tt(1.6); at(mu, last, sum(np.s
 ph = ((np.arange(len(mu)) / SR - drop) % b); pump = np.where(np.arange(len(mu)) / SR < drop, 1, 1 - .45 * np.exp(-ph * 9)); mu *= pump; wide *= pump  # music breathes with the kick
 def hush(t, d=.2):  # a blink of silence right before a big word, so it hits harder
     i, j, r = int((t - d) * SR), int((t - .01) * SR), int(.012 * SR); h = np.ones(len(mu)); h[i:j] = .04; h[i - r:i] = np.linspace(1, .04, r); h[j:j + r] = np.linspace(.04, 1, r); mu[:] *= h; wide[:] *= h
+# STORY: words with a blink of silence before them
 for t0 in (T(1, "nobody"), T(4, "never"), T(12, "real"), T(14, "cut"), T(19, "or")): hush(t0)
 fx, mu = fx[:N], mu[:N]; f = int(.12 * SR); mu[-f:] *= np.linspace(1, 0, f); fx[-f:] *= np.linspace(1, 0, f); rms = lambda x: np.sqrt(np.mean(x ** 2))
 v = voice; env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); on = np.clip(env / .035, 0, 1); on = maximum_filter1d(on, 4801, origin=-2400); on = np.convolve(on, np.ones(960) / 960, "same");  # music and effects step back a moment before each word

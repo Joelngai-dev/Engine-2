@@ -5,7 +5,12 @@ await Promise.all(['100px Anton', 'italic 900 88px Poppins', '700 40px Poppins']
 const P = await import('./props.js'), { C } = P, { play, reveal, subject, beat, BEAT } = await import('./transitions.js'), { place } = await import('./places.js'), { alive } = await import('./alive.js'), TR = await (await fetch('transitions.json')).json();
 const lines = await (await fetch('timing.json')).json(), END = lines.end;
 const WT = lines.words;
-const me = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'presenter.png'; });
+const me = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(standIn()); i.src = 'presenter.png'; });
+function standIn() { // no presenter.png yet: a grey figure of the same size, so everything can be tried without a photo
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1881; const x = c.getContext('2d'); x.fillStyle = '#8d93a8'; x.beginPath(); x.ellipse(540, 700, 235, 310, 0, 0, 7); x.fill(); x.beginPath(); x.roundRect(455, 900, 170, 250, 60); x.fill(); x.beginPath(); x.roundRect(90, 1110, 900, 1000, 260); x.fill();
+  x.fillStyle = '#fff'; x.font = '150px Anton'; x.textAlign = 'center'; x.fillText('YOU', 540, 1440); return c;
+}
+// Everything tied to this one story is marked STORY. Search for it to turn this into another video.
 
 // ---------- word times
 const LN = Object.fromEntries(lines.lines.map(l => [l.id, l]));
@@ -57,6 +62,7 @@ function sign(rows, y0 = 175) {
   });
 }
 const flicker = (t, a) => { const d = t - a; return d < 0 ? 0 : d > .1 && d < .135 ? .35 : d > .17 && d < .2 ? .7 : 1; }; // on at full strength, then two quick blinks
+// STORY: words that change colour in the captions: red danger, yellow money, green good
 const KEY = {}; for (const [c, w] of [['#FF6A7E', 'red high discount expensive never cut cutting scared doubt panic'], ['#FFE14A', 'price 10% 20% deal closed customer nobody real'], ['#4DFFB0', 'calm green keep ask asked alone']]) for (const q of w.split(' ')) KEY[q] = c;
 function captions(x, t) {
   let cur; for (const l of lines.lines) if (t >= l.slot[0] - .04) cur = l; if (!cur) return;
@@ -71,9 +77,10 @@ const lit = me && once('me', () => { const [c, x] = cv(1180, 2000); const tint =
 
 // the photo cut-out, unchanged; hair just under the sign
 function man(x, dx = 0, dy = 0, z = 1) { if (lit) x.drawImage(lit, W / 2 + dx - 590 * z, 1930 - 1931 * z + 175 + dy, 1180 * z, 2000 * z); }
+// STORY: in the opening line, the word the place flashes on with, and the word the second sign lands on
 const FLASH = T(1, 'red'), HIT = T(1, 'nobody');
 
-// ---------- scenes: add(from line, colour, build(stage) -> update(t), {sign(t), under(x,t), over(x,t), name})
+// ---------- STORY: scenes, one after another. add(from line, colour, build(stage) -> update(t), {sign(t), under(x,t), over(x,t), name})
 const SC = []; const add = (t0, col, name, build, o = {}) => SC.push({ t0, col, name, build, ...o });
 const sg = (...r) => t => [r];
 
@@ -116,17 +123,18 @@ add(S0(18), C.blue, 'which-one', s => { const cd = [P.card(2.66, 4.9, C.green, [
 // ---------- frame
 const [bl, bx] = cv(270, 480), [cA, xA] = cv(), [cB, xB] = cv(), [out2, X] = cv(); document.body.append(out2);
 const punch = t => { let v = 0; for (const l of lines.lines) if (t >= l.slot[0]) v = Math.exp(-(t - l.slot[0]) * 6); return v; };
-// big words hit: the camera punches in and the picture shakes, place and subject by different amounts
+// STORY: big words hit: the camera punches in and the picture shakes, place and subject by different amounts
 const HITS = [[HIT, .8], [T(2, 'too'), .8], [T(3, 'discount'), 1], [T(4, 'never'), 1.3], [T(5, 'ten'), .9], [T(6, 'twenty'), 1.1], [T(7, 'price'), .8], [T(8, 'compared'), .5], [T(10, 'one'), .6], [T(10, 'no'), .6], [T(10, 'no', 1), .6], [T(12, 'real'), 1], [T(13, "i'm"), .7], [T(14, 'cut'), 1.1], [T(15, 'closed'), 1], [T(16, 'scared'), .8], [T(17, 'red'), .8], [T(17, 'green'), .8], [T(18, 'cutting'), .8], [T(19, 'cutting'), 1.1]];
 const hitz = t => { let v = 0; for (const [a, g] of HITS) if (t >= a) v = Math.max(v, g * Math.exp(-(t - a) * 8)); return v; }, jolt = t => { const v = hitz(t); return v < .03 ? [0, 0, 0] : [Math.sin(t * 71) * 17 * v, Math.cos(t * 83) * 13 * v, v]; };
-// words that also flash windows onto other scenes behind the subject
+// STORY: words that also flash windows onto other scenes behind the subject
 const BEATS = [[HIT, 'strip', ['hands-off', 'closed-the-deal', 'calm-question', 'which-one']], [T(2, 'too'), 'spin', ['never-real', 'iceberg', 'three-rules']], [T(5, 'ten'), 'box', ['hands-off', 'three-rules', 'calm-question']], [T(6, 'twenty'), 'spin', ['compared-to-what', 'closed-the-deal', 'iceberg']], [T(12, "don't"), 'band', ['too-high', 'not-sure', 'closed-the-deal']], [T(13, "i'm"), 'box', ['what-scared-them', 'iceberg', 'too-high']], [T(14, 'cut'), 'strip', ['closed-the-deal', 'never-real', 'calm-question']], [T(15, 'closed'), 'spin', ['too-high', 'calm-question', 'hands-off']], [T(17, 'green'), 'strip', ['three-rules', 'calm-question', 'hands-off']], [T(19, 'cutting'), 'band', ['cut-the-price', 'closed-the-deal', 'never-real']]];
 function dust(x, col, t) { x.save(); for (let i = 0; i < 34; i++) { const h = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); }, z = .3 + .7 * h(1), X = (h(2) * 1300 + t * 26 * z * (h(3) > .5 ? 1 : -1) + 2600) % 1300 - 110, Y = (h(4) * 2100 - t * 48 * z + 21000) % 2100 - 90; x.globalAlpha = (.25 + .4 * h(5)) * z * (.6 + .4 * Math.sin(t * 3 + i)); x.fillStyle = i % 3 ? col : '#fff'; x.shadowColor = col; x.shadowBlur = 16; x.beginPath(); x.arc(X, Y, 2 + 4.5 * z, 0, 7); x.fill(); } x.restore(); }
 function brackets(x, col, top, a) { if (a <= 0) return; const L = 40, Rr = W - 40, B = 1560, n = 92; x.save(); x.globalAlpha = a; x.lineCap = x.lineJoin = 'round'; for (const [bl, lw, c] of [[30, 13, col], [10, 11, col], [0, 4, '#ffffffe0']]) { x.shadowColor = col; x.shadowBlur = bl; x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); for (const [X, Y, dx, dy] of [[L, top, 1, 1], [Rr, top, -1, 1], [L, B, 1, -1], [Rr, B, -1, -1]]) { x.moveTo(X + dx * n, Y); x.lineTo(X, Y); x.lineTo(X, Y + dy * n); } x.stroke(); } x.restore(); }
+// STORY: the place behind each scene (names in places.js)
 const PLACE = { 'hook': 'street', 'too-high': 'shop', 'discount': 'tunnel', 'never-real': 'theatre', 'discount-chat': 'office', 'hands-off': 'vault', 'compared-to-what': 'hall', 'calm-question': 'lake', 'three-rules': 'arena', 'iceberg': 'polar', 'not-sure': 'corridor', 'cut-the-price': 'day', 'closed-the-deal': 'podium', 'what-scared-them': 'forest', 'two-flags': 'dusk', 'which-one': 'doors' };
 // light of each place on the objects in it: [main, left, right]
 const LIGHT = { shop: ['#ffe9cc', '#ffb060', '#ff8a3c'], tunnel: ['#ffeaf5', '#ff2d95', '#ff8a5c'], theatre: ['#fff0d8', '#ff5a4a', '#ff9a6c'], office: ['#fff0da', '#6fa8ff', '#ffb55c'], vault: ['#f2fdff', '#36dcff', '#8ff4ff'], hall: ['#fff2d6', '#ffd07a', '#ffb860'], lake: ['#ffe6dc', '#b45aff', '#ff7a8a'], arena: ['#f2fff9', '#00c8ff', '#14ff96'], polar: ['#eef8ff', '#1dffc0', '#5a9dff'], corridor: ['#fff2e4', '#b45aff', '#ffb066'], day: ['#fffaf0', '#9fd8ff', '#ffd9a0'], podium: ['#fff4da', '#ffc53d', '#ff7a1f'], forest: ['#e8fffb', '#5fe0d0', '#9ad8ff'] };
-// objects that stand on the floor: [where they touch it, width of the shadow]
+// STORY: objects that stand on the floor: [where they touch it, width of the shadow]
 const STAND = { 'compared-to-what': [1392, 250], 'closed-the-deal': [1366, 230], 'what-scared-them': [1500, 300], 'never-real': [1500, 280] };
 const [wr, wx] = cv(270, 480), [rf, rx] = cv(540, 420);
 // one scene as separate layers: bg = the place, fg = the subject cut out, full = both, shadow = what the subject throws behind it
@@ -150,11 +158,13 @@ const white = (x, i, t) => { const s = SC[i]; if (s.flash) { const d = t - s.fla
 const idx = t => { let i = 0; SC.forEach((s, j) => { if (t >= s.t0) i = j; }); return i; };
 // a still of any scene at its fullest, for the quick flashes
 const snap = i => once('snap' + i, () => { const L = layers(mkL(), i, SC[i].t0 + .72 * ((SC[i + 1]?.t0 ?? END) - SC[i].t0), { full: true }); return L.full; }), named = (...n) => n.map(q => snap(SC.findIndex(s => s.name === q)));
+// STORY: which scenes a cut may flash on its way in
 const FLASH_IN = { 'slice': ['which-one', 'calm-question', 'closed-the-deal'], 'expand': ['compared-to-what', 'closed-the-deal', 'hands-off', 'three-rules'], 'pip': ['calm-question', 'iceberg'] }, used = {};
 // a cut runs while the old line finishes: the old subject stays in front, so nothing being said is covered
 SC.forEach((s, i) => { if (!i) return; const kd = TR.into[s.name]; s.D = used[kd] ? TR.repeat_seconds : TR.seconds; s.cut = s.t0 - TR.lead * (s.D / TR.seconds); used[kd] = 1; });
 const hook = (x, t, L) => { layers(L, 0, t); t < FLASH + .75 ? reveal(x, t - FLASH, L, t > FLASH + .4 ? named('hands-off', 'closed-the-deal', 'which-one') : []) : back(x, L, t); };
 // during a cut the camera pulls back from the old subject, so the pieces behind it can be read (nothing is cropped: it is rendered smaller, not shrunk)
+// STORY: how far the camera backs off each old subject during its cut (.8 when not listed)
 const BLURS = ['blur', 'loop'], STEP = { 'iceberg': .58, 'calm-question': .7, 'never-real': .72, 'three-rules': .74, 'discount': .72 };
 function back(x, L, t) { const [dx, dy, v] = jolt(t), z = 1 + .035 * v + (v ? .012 : 0); x.drawImage(L.bg, W / 2 * (1 - z) + dx, H / 2 * (1 - z) + dy, W * z, H * z); const b = BEATS.find(q => t >= q[0] && t < q[0] + BEAT); if (b) beat(x, b[1], t - b[0], named(...b[2])); subject(x, L, -dx * .5, -dy * .5 + (L.fgFull ? 8 * v : 0)); }
 window.frame = (n, q = .93) => {
