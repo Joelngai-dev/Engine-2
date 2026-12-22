@@ -1,7 +1,7 @@
 """Voice + timing + music + effects.  python3 audio.py TAKES_DIR WORK_DIR
 TAKES_DIR holds 01_1.wav, 02_1.wav, 02_2.wav ... (line_take). Writes timing.json here and mix.wav in WORK_DIR."""
 import json, re, sys, glob, os, subprocess, numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, firwin2, fftconvolve
 from faster_whisper import WhisperModel
 SR = 48000; HERE = os.path.dirname(os.path.abspath(__file__)); takes, work = sys.argv[1:3]; os.makedirs(work, exist_ok=True)
 L = json.load(open(HERE + "/../lines.json"))["lines"]
@@ -17,7 +17,7 @@ def hear(f, af=None):
 def hash_(f): import hashlib; return hashlib.md5(open(f, "rb").read()).hexdigest()
 def _hear(f, af=None):
     segs, _ = M.transcribe(load(f, 16000, af), language="en", beam_size=3, word_timestamps=True)
-    return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
+    return [(w.word.strip(), w.start, w.end, w.probability) for s in segs for w in s.words]
 def trim(a, th=.012):
     i = np.where(np.abs(a) > th * max(1e-6, np.abs(a).max()) * 3)[0]; a = a[max(0, i[0] - int(.02 * SR)):i[-1] + int(.07 * SR)].copy()
     n = int(.012 * SR); a[:n] *= np.linspace(0, 1, n); m = int(.05 * SR); a[-m:] *= np.linspace(1, 0, m); return a
@@ -32,6 +32,21 @@ def tight(a, keep=.09):  # cut every silence inside a line down to `keep` second
     for b in o[1:]: b = b.copy(); x = np.linspace(0, 1, f); b[:f] = b[:f] * x + r[-f:] * (1 - x); r = np.concatenate([r[:-f], b])
     return r
 PACE = 4.65  # words a second, pauses taken out
+# crystal clear voice: every line gets the same bright, clean tone. dB in each band against the loudest one
+BANDS = [80, 150, 300, 600, 1200, 2500, 4500, 7000, 10000, 13000]; CLEAR = np.array([-7, 0, -2.5, -4.5, -7, -8.5, -13, -15.5, -23.])
+def tone(a):
+    n = 2048; w = np.hanning(n); F = np.array([np.abs(np.fft.rfft(a[i:i + n] * w)) ** 2 for i in range(0, len(a) - n, 512)]); f = np.fft.rfftfreq(n, 1 / SR); e = F.sum(1); F = F[e > .02 * np.percentile(e, 95)].mean(0)
+    s = 10 * np.log10([F[(f >= x) & (f < y)].sum() + 1e-12 for x, y in zip(BANDS, BANDS[1:])]); return s - s.max()
+def dull(a): s = tone(a); return max(0, float(np.mean((CLEAR - s)[4:8])) - 4)  # how many dB of brightness a take lacks beyond what EQ can fix cleanly
+def ff(a, af, name):
+    p = f"{work}/{name}.wav"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "pcm_f32le", p], input=a.astype(np.float32).tobytes(), check=True); return load(p, af=af)
+def clear(a):
+    a = ff(np.pad(a, (2400, 2400)), "highpass=f=75,afftdn=nr=12:nf=-48:tn=1", "cl1")  # rumble and hiss out
+    g = np.clip(CLEAR - tone(a), -7, 9); g -= g[1:4].mean(); g = np.clip(g, -8, 9); c = np.sqrt(np.array(BANDS[:-1]) * np.array(BANDS[1:]))
+    x = np.concatenate([[0, 60], c, [15000, SR / 2]]); y = 10 ** (np.concatenate([[-20, g[0]], g, [0, -6]]) / 20); h = firwin2(2047, x, y, fs=SR); a = fftconvolve(a, h)[1023:1023 + len(a)].astype(np.float32)
+    a /= np.percentile(np.abs(a), 99.5) * 2
+    a = ff(a, "acompressor=threshold=-24dB:ratio=3:attack=4:release=70:makeup=2,aexciter=amount=1.2:drive=4:blend=0:freq=6500:ceil=15000,deesser=i=.4:m=.5:f=.5,alimiter=limit=.9:level=0:attack=2:release=40", "cl2")
+    return a[2400:-2400]
 def pitch(a):  # middle pitch in Hz
     a = a[::3]; o = []
     for i in range(0, len(a) - 800, 320):
@@ -47,14 +62,14 @@ for k, l in enumerate(L):
     for f in sorted(glob.glob(f"{takes}/{l['id']:02d}_*.wav")):
         w = hear(f)
         if norm(" ".join(x[0] for x in w)) != norm(l["say"]): print("  skipped, words differ:", f, " ".join(x[0] for x in w)); continue
-        a = tight(trim(load(f))); r = n / (len(a) / SR); h = pitch(a); s = abs(np.log(r / PACE)) + (0 if l['who'] != 'you' else 2 * abs(np.log(h / HOME)))
+        a = tight(trim(load(f))); r = n / (len(a) / SR); h = pitch(a); q = PACE / r; p = [x[3] for x in w]; s = abs(np.log(q)) + 3 * max(0, np.log(q / 1.12)) + .05 * dull(a) + 1.2 * (1 - np.mean(p)) + .4 * (1 - min(p)) + (0 if l['who'] != 'you' else 2 * abs(np.log(h / HOME)))
         if best is None or s < best[0]: best = (s, f, r, h)
     assert best, f"no usable take for line {l['id']}"
-    _, f, r, h = best; q = float(np.clip(PACE / r, .92, 1.25)); af = f"rubberband=tempo={q:.3f}:formant=preserved" + (f":pitch={(150 / h) ** .7:.3f}" if h > 150 and l["who"] == "you" else "")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", work + "/tight.wav"], input=tight(trim(load(f))).tobytes(), check=True); a = trim(load(work + "/tight.wav", af=af)); a *= .11 / np.sqrt(np.mean(a[np.abs(a) > .02 * np.abs(a).max()] ** 2)); p = f"{work}/l{l['id']:02d}.f32"; a.tofile(p)
+    _, f, r, h = best; q = float(np.clip(PACE / r, .92, 1.15)); af = f"rubberband=tempo={q:.3f}:formant=preserved" + (f":pitch={(150 / h) ** .7:.3f}" if h > 150 and l["who"] == "you" else "")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", work + "/tight.wav"], input=tight(trim(load(f))).tobytes(), check=True); a = trim(clear(load(work + "/tight.wav", af=af))); a *= .11 / np.sqrt(np.mean(a[np.abs(a) > .02 * np.abs(a).max()] ** 2)); p = f"{work}/l{l['id']:02d}.f32"; a.tofile(p)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", p, p[:-3] + "wav"], check=True)
     H = []
-    for w, s, e in hear(p[:-3] + "wav"):
+    for w, s, e, _p in hear(p[:-3] + "wav"):
         if re.match(r"^\W*\d+%", w): H += [("x", s, (s + e) / 2), ("x", (s + e) / 2, e)]
         else: H.append((w, s, e))
     say = l["say"].split(); assert len(H) == len(say), (l["id"], H)
@@ -135,8 +150,9 @@ for bar in range(-2, 40):
         if q % 2 == 1 or q == 0: y = tt(.3); m = c[(q // 2) % 3] + 24; at(mu, u, (np.sin(2 * np.pi * hz(m) * y) + .3 * np.sin(4 * np.pi * hz(m) * y)) * np.exp(-y * 13), .14 * me)
 i = int(last * SR); mu[i:] = 0; wide[i:] = 0; y = tt(1.6); at(mu, last, sum(np.sin(2 * np.pi * hz(m) * y) for m in (33, 45, 57, 60, 64)) * np.exp(-y * 3.2), .35); at(mu, last, thud(), .8)
 fx, mu = fx[:N], mu[:N]; f = int(.12 * SR); mu[-f:] *= np.linspace(1, 0, f); fx[-f:] *= np.linspace(1, 0, f); rms = lambda x: np.sqrt(np.mean(x ** 2))
-v = voice + .16 * hp(voice, 3500); env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); duck = 1 - .4 * np.clip(env / .05, 0, 1)
-g = rms(v) / rms(mu) * 10 ** (-15.5 / 20); fd = 1 - .55 * np.clip(env / .05, 0, 1); mix = v + mu * g * duck + fx * fd * .12; wide = wide[:N] * g * duck; mix = np.tanh(mix * 1.0)
+v = voice; env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); on = np.clip(env / .05, 0, 1); duck = 1 - .5 * on
+g = rms(v) / rms(mu) * 10 ** (-16.5 / 20); fd = 1 - .62 * on; mu = mu - .6 * on * bp(mu, 900, 4500); fx = fx - .45 * on * bp(fx, 900, 5000);  # music and effects leave the band where words live
+mix = v + mu * g * duck + fx * fd * .12; wide = wide[:N] * g * duck; mix = np.tanh(mix * 1.0)
 k = .8 / np.abs(mix).max(); (mix * k).astype(np.float32).tofile(work + "/mix.f32"); v.astype(np.float32).tofile(work + "/voice.f32")
 (np.stack([mix + wide, mix - wide], 1) * k).astype(np.float32).tofile(work + "/stereo.f32"); src = ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", work + "/stereo.f32"]
 c = "highpass=f=60,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=120"
