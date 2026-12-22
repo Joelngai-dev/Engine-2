@@ -2,6 +2,7 @@
 TAKES_DIR holds 01_1.wav, 02_1.wav, 02_2.wav ... (line_take). Writes timing.json here and mix.wav in WORK_DIR."""
 import json, re, sys, glob, os, subprocess, numpy as np
 from scipy.signal import butter, sosfilt, firwin2, fftconvolve
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from faster_whisper import WhisperModel
 SR = 48000; HERE = os.path.dirname(os.path.abspath(__file__)); takes, work = sys.argv[1:3]; os.makedirs(work, exist_ok=True)
 L = json.load(open(HERE + "/../lines.json"))["lines"]
@@ -40,12 +41,16 @@ def tone(a):
 def dull(a): s = tone(a); return max(0, float(np.mean((CLEAR - s)[4:8])) - 4)  # how many dB of brightness a take lacks beyond what EQ can fix cleanly
 def ff(a, af, name):
     p = f"{work}/{name}.wav"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "pcm_f32le", p], input=a.astype(np.float32).tobytes(), check=True); return load(p, af=af)
+def ride(a, amt=.85, sig=.07):  # evens out the words like a hand on a fader; pauses and breaths are never turned up, which is what a compressor did
+    w = int(.01 * SR); m = len(a) // w; e = np.sqrt(np.array([np.mean(a[i * w:i * w + w] ** 2) for i in range(m)]) + 1e-12); ref = np.percentile(e, 90); on = (e > .18 * ref).astype(float); s = sig / .01
+    n = gaussian_filter1d(on * 20 * np.log10(e / ref + 1e-9), s); d = gaussian_filter1d(on, s); lv = np.where(d > .02, n / np.maximum(d, .02), 0); g = np.clip((-4 - lv) * amt, -6, 6); sp = gaussian_filter1d(on, 2); g = g * sp + np.minimum(g, 0) * (1 - sp)
+    return (a * 10 ** (np.interp(np.arange(len(a)), np.arange(m) * w + w / 2, g) / 20)).astype(np.float32)
 def clear(a):
-    a = ff(np.pad(a, (2400, 2400)), "highpass=f=75,afftdn=nr=12:nf=-48:tn=1", "cl1")  # rumble and hiss out
+    a = ff(np.pad(a, (2400, 2400)), "highpass=f=75", "cl1")  # rumble out; the voice has no hiss, and a hiss filter only dulled it
     g = np.clip(CLEAR - tone(a), -7, 9); g -= g[1:4].mean(); g = np.clip(g, -8, 9); c = np.sqrt(np.array(BANDS[:-1]) * np.array(BANDS[1:]))
     x = np.concatenate([[0, 60], c, [15000, SR / 2]]); y = 10 ** (np.concatenate([[-20, g[0]], g, [0, -6]]) / 20); h = firwin2(2047, x, y, fs=SR); a = fftconvolve(a, h)[1023:1023 + len(a)].astype(np.float32)
     a /= np.percentile(np.abs(a), 99.5) * 2
-    a = ff(a, "acompressor=threshold=-24dB:ratio=3:attack=4:release=70:makeup=2,aexciter=amount=1.2:drive=4:blend=0:freq=6500:ceil=15000,deesser=i=.4:m=.5:f=.5,alimiter=limit=.9:level=0:attack=2:release=40", "cl2")
+    a = ff(ride(a), "alimiter=limit=.9:level=0:attack=2:release=40", "cl2")
     return a[2400:-2400]
 def pitch(a):  # middle pitch in Hz
     a = a[::3]; o = []
@@ -65,7 +70,7 @@ for k, l in enumerate(L):
         a = tight(trim(load(f))); r = n / (len(a) / SR); h = pitch(a); q = PACE / r; p = [x[3] for x in w]; s = abs(np.log(q)) + 3 * max(0, np.log(q / 1.12)) + .05 * dull(a) + 1.2 * (1 - np.mean(p)) + .4 * (1 - min(p)) + (0 if l['who'] != 'you' else 2 * abs(np.log(h / HOME)))
         if best is None or s < best[0]: best = (s, f, r, h)
     assert best, f"no usable take for line {l['id']}"
-    _, f, r, h = best; q = float(np.clip(PACE / r, .92, 1.15)); af = f"rubberband=tempo={q:.3f}:formant=preserved" + (f":pitch={(150 / h) ** .7:.3f}" if h > 150 and l["who"] == "you" else "")
+    _, f, r, h = best; q = float(np.clip(PACE / r, .92, 1.15)); q *= 1.009; af = f"atempo={q:.3f}" + (f",rubberband=formant=preserved:pitch={(150 / h) ** .7:.3f}" if h > 150 and l["who"] == "you" else "")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", work + "/tight.wav"], input=tight(trim(load(f))).tobytes(), check=True); a = trim(clear(load(work + "/tight.wav", af=af))); a *= .11 / np.sqrt(np.mean(a[np.abs(a) > .02 * np.abs(a).max()] ** 2)); p = f"{work}/l{l['id']:02d}.f32"; a.tofile(p)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", p, p[:-3] + "wav"], check=True)
     H = []
@@ -163,8 +168,9 @@ def hush(t, d=.2):  # a blink of silence right before a big word, so it hits har
     i, j, r = int((t - d) * SR), int((t - .01) * SR), int(.012 * SR); h = np.ones(len(mu)); h[i:j] = .04; h[i - r:i] = np.linspace(1, .04, r); h[j:j + r] = np.linspace(.04, 1, r); mu[:] *= h; wide[:] *= h
 for t0 in (T(1, "nobody"), T(4, "never"), T(12, "real"), T(14, "cut"), T(19, "or")): hush(t0)
 fx, mu = fx[:N], mu[:N]; f = int(.12 * SR); mu[-f:] *= np.linspace(1, 0, f); fx[-f:] *= np.linspace(1, 0, f); rms = lambda x: np.sqrt(np.mean(x ** 2))
-v = voice; env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); on = np.clip(env / .05, 0, 1); duck = 1 - .5 * on
-g = rms(v) / rms(mu) * 10 ** (-16.5 / 20); fd = 1 - .62 * on; mu = mu - .6 * on * bp(mu, 900, 4500); fx = fx - .45 * on * bp(fx, 900, 5000); lr = lr[:N] - .45 * on * bp(lr[:N], 900, 5000);  # music and effects leave the band where words live
+v = voice; env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); on = np.clip(env / .035, 0, 1); on = maximum_filter1d(on, 4801, origin=-2400); on = np.convolve(on, np.ones(960) / 960, "same");  # music and effects step back a moment before each word
+duck = 1 - .58 * on
+g = rms(v) / rms(mu) * 10 ** (-16.5 / 20); fd = 1 - .78 * on; mu = mu - .6 * on * bp(mu, 900, 4500); fx = fx - .45 * on * bp(fx, 900, 5000); lr = lr[:N] - .45 * on * bp(lr[:N], 900, 5000);  # music and effects leave the band where words live
 mix = v + mu * g * duck + fx * fd * .12; wide = wide[:N] * g * duck + lr * fd * .5; mix = np.tanh(mix * 1.0)
 k = .8 / np.abs(mix).max(); (mix * k).astype(np.float32).tofile(work + "/mix.f32"); v.astype(np.float32).tofile(work + "/voice.f32")
 (np.stack([mix + wide, mix - wide], 1) * k).astype(np.float32).tofile(work + "/stereo.f32"); src = ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", work + "/stereo.f32"]
