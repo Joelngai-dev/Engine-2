@@ -1,5 +1,6 @@
 {
   "seconds": 0.76,
+  "repeat_seconds": 0.54,
   "opening": "reveal",
   "into": {
     "too-high": "slices", "discount": "blur", "never-real": "expand", "discount-chat": "pip", "hands-off": "slice",

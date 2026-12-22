@@ -14,8 +14,9 @@ All pictures and clips are three.js objects from `props.js`. The $100 price is o
 
 ## Change something
 - **A sign, colour or movement:** `main.js`, one `add(...)` block for each scene. Movements are tied to spoken words, for example `T(14, 'cut')` is the word "cut" in line 14.
-- **Which transition goes where:** `transitions.json`. Names: `slices`, `blur`, `expand`, `pip`, `slice`, `lattice`, `diamonds`, `triple`, `blinds`, `cutout`. Run `audio.py` again so the sounds follow. How each one moves is in `transitions.js`, which works on any two canvases.
+- **Which transition goes where:** `transitions.json`. Names: `slices`, `blur`, `expand`, `pip`, `slice`, `lattice`, `diamonds`, `triple`, `blinds`, `cutout`. Run `audio.py` again so the sounds follow. A kind used a second time plays faster (`repeat_seconds`). How each one moves is in `transitions.js`, which works on any two canvases.
 - **An object:** `props.js`. **A card, sticker, icon or the cover:** `assets.js`.
+- **The music:** `level()` in `audio.py` sets drums, bass, melody and brightness for each part of the story.
 - **The words:** `../lines.json`, then make new voice takes and run `audio.py`. It checks each take against the script, retimes every scene and writes `timing.json`.
 
 ```

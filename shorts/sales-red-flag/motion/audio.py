@@ -73,41 +73,57 @@ def clack(): x = tt(.12); return (np.sin(2 * np.pi * 190 * x) * np.exp(-x * 45) 
 TR = json.load(open(HERE + "/transitions.json")); D = TR["seconds"]
 first = {"too-high": 2, "discount": 3, "never-real": 4, "discount-chat": 5, "hands-off": 7, "compared-to-what": 8, "calm-question": 9, "three-rules": 10, "iceberg": 11, "not-sure": 13, "cut-the-price": 14, "closed-the-deal": 15, "what-scared-them": 16, "two-flags": 17, "which-one": 18}
 steps = {"triple": [0, .07, .14], "blinds": [i * .035 for i in range(8)], "pip": [0, .12, .24], "diamonds": [i * .022 for i in range(10)], "slices": [i * .04 for i in range(5)], "slice": [0, .06], "expand": [0], "lattice": [0, .06, .12], "cutout": [0, .1, .16]}
+seen = set()
 for name, kind in TR["into"].items():
+    D = TR["repeat_seconds"] if kind in seen else TR["seconds"]; seen.add(kind)
     i = first[name]; t0 = S(i) - 2 / 30; cut = t0 - float(np.clip(t0 - S(i - 1) - (slots[i - 1][1] - slots[i - 1][0]) + .12, .16, .34)); at(fx, cut - (.05 if kind != "blur" else -.08), whoosh(.34 if kind == "blur" else .42), .75 if kind == "blur" else .45)
     if kind != "blur":
         for n, q in enumerate(steps[kind]): at(fx, cut + q * D, pop(430 + 90 * n) if kind in ("pip", "cutout") else tick(1900 + 140 * n), .3)
         at(fx, cut + .9 * D, clack(), .45)
 at(fx, T(1, "red"), thud(), .8); at(fx, T(1, "red"), shine(), .6); at(fx, END - .5, whoosh(.45), .7)
-for t0 in (T(1, "red"), T(2, "too"), T(3, "discount"), T(4, "never"), T(5, "ten"), T(6, "twenty"), T(7, "leave"), T(8, "compared"), T(9, "calm"), T(10, "one"), T(12, "don't"), T(13, "often"), T(14, "easy"), T(16, "find"), T(17, "red"), T(17, "green"), T(18, "cutting"), T(19, "cutting")): at(fx, t0 - .04, buzz(), .8)
-for t0 in (T(3, "discount"), T(5, "ten"), T(6, "twenty"), T(7, "price"), T(15, "closed")): at(fx, t0, thud(), .9)
+for t0 in (T(1, "red"), T(1, "nobody"), T(2, "too"), T(3, "discount"), T(4, "never"), T(5, "ten"), T(6, "twenty"), T(7, "leave"), T(8, "compared"), T(9, "calm"), T(10, "one"), T(12, "don't"), T(13, "often"), T(14, "easy"), T(16, "find"), T(17, "red"), T(17, "green"), T(18, "cutting"), T(19, "cutting")): at(fx, t0 - .04, buzz(), .8)
+for t0 in (T(1, "nobody"), T(3, "discount"), T(5, "ten"), T(6, "twenty"), T(7, "price"), T(15, "closed")): at(fx, t0, thud(), .9)
 for t0 in (T(2, "too"), T(5, "too"), T(5, "okay"), T(6, "still"), T(6, "okay"), T(10, "one"), T(10, "no"), T(10, "no", 1), S(11) + .15, T(12, "real"), T(13, "i'm"), T(8, "what"), T(18, "keep"), T(19, "keeping")): at(fx, t0, pop(), .45)
 for t0 in (T(9, "calm"), T(17, "green"), T(8, "what")): at(fx, t0, shine(), .5)
 for t0 in (T(14, "cut"), T(18, "cutting") + .1, T(19, "cutting") + .1): at(fx, t0, snip(), .7)
 at(fx, T(4, "never"), glass(), .9); at(fx, T(4, "never"), thud(), .8); at(fx, T(15, "closed"), cash(), .7)
+def level(t):  # drums, bass, melody, brightness: the music follows the story
+    if t < S(9) - .1: return 1, 1, 1, 1
+    if t < S(10) - .06: return 0, 0, .7, .5      # the calm question: everything drops away
+    if t < S(11) - .06: return 1, 1, 1, 1.2      # three rules: back in, brighter
+    if t < S(13) - .06: return .35, .8, .5, .45  # iceberg: under water
+    if t < S(17) - .06: return 1, 1, 1, 1
+    if t < S(18) - .06: return .5, 1, 1, 1
+    return 1, 1, 1.2, 1.3
+def riser(d=.9): x = tt(d); return bp(rng.standard_normal(len(x)), 900, 7000) * (x / d) ** 3 * .35 + np.sin(2 * np.pi * (220 * x + 330 * x ** 2 / d)) * (x / d) ** 3 * .12
+for i in (2, 10, 18): at(fx, S(i) - .96, riser(), .8)
+wide = np.zeros(N + SR * 3)  # added left, taken away right: wide on headphones, unchanged on a phone speaker
 drop, b = S(2) - .06, 60 / 112; last = words[19][-1]["s"]; ch = [(45, 48, 52), (41, 45, 48), (48, 52, 55), (43, 47, 50)]; hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 saw = lambda f, x: 2 * ((f * x) % 1) - 1
 for bar in range(-2, 40):
     T0 = drop + bar * 4 * b
     if T0 > last: break
-    c = ch[bar % 4]; x = tt(4 * b); pad = sum(saw(hz(m + 12) * d, x) for m in c for d in (.997, 1.003)) * np.minimum(1, np.minimum(x * 4, (4 * b - x) * 4)); pad = lp(pad, 700) * .05
+    c = ch[bar % 4]; x = tt(4 * b); pad = sum(saw(hz(m + 12) * d, x) for m in c for d in (.997, 1.003)) * np.minimum(1, np.minimum(x * 4, (4 * b - x) * 4)); lv = level(max(0, T0) + b); pad = lp(pad, 700 * lv[3]) * .05; side = lp(sum(saw(hz(m + 12) * 1.006, x) - saw(hz(m + 12) * .994, x) for m in c) * np.minimum(1, np.minimum(x * 4, (4 * b - x) * 4)), 1200 * lv[3]) * .03
+    if T0 >= 0: at(wide, T0, side)
     if T0 >= 0: at(mu, T0, pad)
     elif T0 > -4 * b: at(mu, 0, pad[int(-T0 * SR):])
     if bar < 0: continue
     for q in range(16):
         u = T0 + q * b / 4
         if u >= last: break
-        if q % 4 == 0: y = tt(.25); at(mu, u, np.sin(2 * np.pi * (46 * y + 6 * (1 - np.exp(-y * 38)))) * np.exp(-y * 14), .8)
-        if q in (4, 12): y = tt(.16); at(mu, u, bp(rng.standard_normal(len(y)), 900, 5000) * np.exp(-y * 26), .5)
-        if q % 2 == 0: y = tt(.05); at(mu, u, hp(rng.standard_normal(len(y)), 7500) * np.exp(-y * 80), .22 if q % 4 else .12)
-        if q in (0, 3, 6, 8, 11, 14): y = tt(b / 4 * 1.4); at(mu, u, lp(saw(hz(c[0] - 12), y), 420) * np.exp(-y * 5), .6)
-        if q % 2 == 1 or q == 0: y = tt(.3); m = c[(q // 2) % 3] + 24; at(mu, u, (np.sin(2 * np.pi * hz(m) * y) + .3 * np.sin(4 * np.pi * hz(m) * y)) * np.exp(-y * 13), .14)
-i = int(last * SR); mu[i:] = 0; y = tt(1.6); at(mu, last, sum(np.sin(2 * np.pi * hz(m) * y) for m in (33, 45, 57, 60, 64)) * np.exp(-y * 3.2), .35); at(mu, last, thud(), .8)
+        dr, ba, me, br = level(u)
+        if q % 4 == 0: y = tt(.25); at(mu, u, np.sin(2 * np.pi * (46 * y + 6 * (1 - np.exp(-y * 38)))) * np.exp(-y * 14), .8 * dr)
+        if q in (4, 12): y = tt(.16); at(mu, u, bp(rng.standard_normal(len(y)), 900, 5000) * np.exp(-y * 26), .5 * dr)
+        if q % 2 == 0: y = tt(.05); at(mu, u, hp(rng.standard_normal(len(y)), 7500) * np.exp(-y * 80), (.22 if q % 4 else .12) * dr)
+        if q in (0, 3, 6, 8, 11, 14): y = tt(b / 4 * 1.4); at(mu, u, lp(saw(hz(c[0] - 12), y), 420) * np.exp(-y * 5), .6 * ba)
+        if q % 2 == 1 or q == 0: y = tt(.3); m = c[(q // 2) % 3] + 24; at(mu, u, (np.sin(2 * np.pi * hz(m) * y) + .3 * np.sin(4 * np.pi * hz(m) * y)) * np.exp(-y * 13), .14 * me)
+i = int(last * SR); mu[i:] = 0; wide[i:] = 0; y = tt(1.6); at(mu, last, sum(np.sin(2 * np.pi * hz(m) * y) for m in (33, 45, 57, 60, 64)) * np.exp(-y * 3.2), .35); at(mu, last, thud(), .8)
 fx, mu = fx[:N], mu[:N]; f = int(.12 * SR); mu[-f:] *= np.linspace(1, 0, f); fx[-f:] *= np.linspace(1, 0, f); rms = lambda x: np.sqrt(np.mean(x ** 2))
 v = voice + .16 * hp(voice, 3500); env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); duck = 1 - .4 * np.clip(env / .05, 0, 1)
-mix = v + mu / rms(mu) * rms(v) * 10 ** (-15.5 / 20) * duck + fx * .085; mix = np.tanh(mix * 1.0)
-(mix * .8 / np.abs(mix).max()).astype(np.float32).tofile(work + "/mix.f32"); v.astype(np.float32).tofile(work + "/voice.f32")
+g = rms(v) / rms(mu) * 10 ** (-15.5 / 20); fd = 1 - .55 * np.clip(env / .05, 0, 1); mix = v + mu * g * duck + fx * fd * .1; wide = wide[:N] * g * duck; mix = np.tanh(mix * 1.0)
+k = .8 / np.abs(mix).max(); (mix * k).astype(np.float32).tofile(work + "/mix.f32"); v.astype(np.float32).tofile(work + "/voice.f32")
+(np.stack([mix + wide, mix - wide], 1) * k).astype(np.float32).tofile(work + "/stereo.f32"); src = ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", work + "/stereo.f32"]
 c = "highpass=f=60,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=120"
-j = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", work + "/mix.f32", "-af", c + ",loudnorm=I=-13.5:TP=-1.5:LRA=9:print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr; m = json.loads(j[j.rindex("{"):])
-gain = -13.5 - float(m["input_i"]); subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", work + "/mix.f32", "-af", f"{c},volume={gain:.2f}dB,alimiter=limit=0.8:level=0:attack=3:release=60", "-ac", "2", "-ar", "48000", work + "/mix.wav"], check=True)
+j = subprocess.run(["ffmpeg", "-hide_banner", *src, "-af", c + ",loudnorm=I=-13.5:TP=-1.5:LRA=9:print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr; m = json.loads(j[j.rindex("{"):])
+subprocess.run(["ffmpeg", "-v", "error", "-y", *src, "-af", f"{c},volume={-13.5 - float(m['input_i']):.2f}dB,alimiter=limit=0.8:level=0:attack=3:release=60", "-ar", "48000", work + "/mix.wav"], check=True)
 print("length", END, "s; words", sum(map(len, words.values())))
