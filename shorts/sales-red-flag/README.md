@@ -175,3 +175,7 @@ you can. The builder trims each clip, fits it to its slot, adds the captions and
 
 Caption: The sales red flag almost nobody notices. What do you say when a customer says it's too expensive?
 Keep the AI-generated label on when posting.
+
+## Motion graphic version
+
+The same script as a neon 3D explainer, with its cards, stickers, icons and B-roll, is in [`motion/`](motion/README.md).

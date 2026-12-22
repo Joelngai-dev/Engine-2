@@ -1,0 +1,104 @@
+"""Voice + timing + music + effects.  python3 audio.py TAKES_DIR WORK_DIR
+TAKES_DIR holds 01_1.wav, 02_1.wav, 02_2.wav ... (line_take). Writes timing.json here and mix.wav in WORK_DIR."""
+import json, re, sys, glob, os, subprocess, numpy as np
+from scipy.signal import butter, sosfilt
+from faster_whisper import WhisperModel
+SR = 48000; HERE = os.path.dirname(os.path.abspath(__file__)); takes, work = sys.argv[1:3]; os.makedirs(work, exist_ok=True)
+L = json.load(open(HERE + "/../lines.json"))["lines"]
+def load(f, sr=SR, af=None):
+    return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", f, *(["-af", af] if af else []), "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32).copy()
+norm = lambda s: re.sub(r"[^a-z0-9%' ]", "", s.lower().replace("ten percent", "10%").replace("twenty percent", "20%").replace(" %", "%")).split()
+M = WhisperModel("small.en", device="cpu", compute_type="int8", cpu_threads=3)
+CF = work + "/heard.json"; CACHE = json.load(open(CF)) if os.path.exists(CF) else {}
+def hear(f, af=None):
+    key = f"{f}|{os.path.getsize(f)}|{hash_(f)}"
+    if key not in CACHE: CACHE[key] = _hear(f, af); json.dump(CACHE, open(CF, "w"))
+    return CACHE[key]
+def hash_(f): import hashlib; return hashlib.md5(open(f, "rb").read()).hexdigest()
+def _hear(f, af=None):
+    segs, _ = M.transcribe(load(f, 16000, af), language="en", beam_size=3, word_timestamps=True)
+    return [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]
+def trim(a, th=.012):
+    i = np.where(np.abs(a) > th * max(1e-6, np.abs(a).max()) * 3)[0]; a = a[max(0, i[0] - int(.02 * SR)):i[-1] + int(.07 * SR)].copy()
+    n = int(.012 * SR); a[:n] *= np.linspace(0, 1, n); m = int(.05 * SR); a[-m:] *= np.linspace(1, 0, m); return a
+def pitch(a):  # middle pitch in Hz
+    a = a[::3]; o = []
+    for i in range(0, len(a) - 800, 320):
+        x = a[i:i + 800]
+        if np.sqrt(np.mean(x ** 2)) < .3 * np.sqrt(np.mean(a ** 2)): continue
+        c = np.correlate(x, x, "full")[799:]; k = np.argmax(c[45:230]) + 45
+        if c[k] > .5 * c[0]: o.append(16000 / k)
+    return float(np.median(o)) if o else 135.
+HOME = 135  # the presenter's usual pitch; takes far from it sound like someone else
+voice = np.zeros(SR * 80, np.float32); words, slots, t, out = {}, {}, .12, []
+for k, l in enumerate(L):
+    best = None; n = len(l["say"].split())
+    for f in sorted(glob.glob(f"{takes}/{l['id']:02d}_*.wav")):
+        w = hear(f)
+        if norm(" ".join(x[0] for x in w)) != norm(l["say"]): print("  skipped, words differ:", f, " ".join(x[0] for x in w)); continue
+        a = trim(load(f)); r = n / (len(a) / SR); h = pitch(a); s = abs(np.log(r / 4.1)) + (0 if l['who'] != 'you' else 2 * abs(np.log(h / HOME)))
+        if best is None or s < best[0]: best = (s, f, r, h)
+    assert best, f"no usable take for line {l['id']}"
+    _, f, r, h = best; q = float(np.clip(4.1 / r, .84, 1.12)); af = f"rubberband=tempo={q:.3f}:formant=preserved" + (f":pitch={(150 / h) ** .7:.3f}" if h > 150 and l["who"] == "you" else "")
+    a = trim(load(f, af=af)); a *= .11 / np.sqrt(np.mean(a[np.abs(a) > .02 * np.abs(a).max()] ** 2)); p = f"{work}/l{l['id']:02d}.f32"; a.tofile(p)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", p, p[:-3] + "wav"], check=True)
+    H = []
+    for w, s, e in hear(p[:-3] + "wav"):
+        if re.match(r"^\W*\d+%", w): H += [("x", s, (s + e) / 2), ("x", (s + e) / 2, e)]
+        else: H.append((w, s, e))
+    say = l["say"].split(); assert len(H) == len(say), (l["id"], H)
+    words[l["id"]] = [{"w": w, "s": round(t + h[1], 3), "e": round(t + h[2], 3)} for w, h in zip(say, H)]
+    i = int(t * SR); voice[i:i + len(a)] += a; e = t + len(a) / SR; slots[l["id"]] = [round(t, 3), round(e, 3)]
+    print(l["id"], os.path.basename(f), f"{r:.1f} w/s x{q:.2f} {h:.0f}Hz", slots[l["id"]]); nx = L[k + 1] if k + 1 < len(L) else None
+    t = e + (0 if not nx else .42 if nx["beat"] != l["beat"] else .1 if l["say"][-1] == "," else .24)
+END = round(np.ceil((t + .55) * 30) / 30, 3); N = int(END * SR); voice = voice[:N]
+json.dump({"end": END, "lines": [{**{k: l[k] for k in ("id", "beat", "say", "caps")}, "slot": slots[l["id"]]} for l in L], "words": words}, open(HERE + "/timing.json", "w"), indent=1)
+
+# ---------- effects and music, all made here
+rng = np.random.default_rng(4); fx, mu = np.zeros((N + SR * 3)), np.zeros((N + SR * 3)); tt = lambda d: np.arange(int(d * SR)) / SR
+bp = lambda x, a, b: sosfilt(butter(2, [a, b], "band", fs=SR, output="sos"), x); hp = lambda x, a: sosfilt(butter(2, a, "high", fs=SR, output="sos"), x); lp = lambda x, a: sosfilt(butter(2, a, "low", fs=SR, output="sos"), x)
+def at(b, t, x, g=1.):
+    i = int(max(0, t) * SR); x = x[:max(0, len(b) - i)]; b[i:i + len(x)] += x * g
+def whoosh(d=.42): x = tt(d); n = rng.standard_normal(len(x)); m = np.sin(np.pi * x / d) ** 2; return (bp(n, 300, 1400) * (1 - x / d) + bp(n, 1400, 6000) * x / d) * m * .5
+def pop(f=620): x = tt(.1); return np.sin(2 * np.pi * (f * x + 900 * x ** 2 * 3)) * np.exp(-x * 42)
+def thud(): x = tt(.4); return np.sin(2 * np.pi * (48 * x + 9 * (1 - np.exp(-x * 26)))) * np.exp(-x * 11) + .25 * lp(rng.standard_normal(len(x)), 900) * np.exp(-x * 45)
+def shine(): x = tt(.9); return sum(np.sin(2 * np.pi * f * x) * np.exp(-x * (5 + i)) * (x > i * .035) for i, f in enumerate((1318, 1760, 2093, 2637))) * .22
+def buzz(): x = tt(.2); return np.sign(np.sin(2 * np.pi * 120 * x)) * ((x < .05) | ((x > .1) & (x < .17))) * .10
+def snip(): x = tt(.16); return hp(rng.standard_normal(len(x)), 3500) * (np.exp(-x * 60) + .8 * np.exp(-np.abs(x - .07) * 90)) * .5
+def glass(): x = tt(.8); y = hp(rng.standard_normal(len(x)), 3000) * np.exp(-x * 12) * .5; return y + sum(np.sin(2 * np.pi * f * x) * np.exp(-np.maximum(0, x - d) * 14) * (x > d) for f, d in zip(rng.uniform(2200, 6500, 14), rng.uniform(0, .3, 14))) * .12
+def cash(): x = tt(.5); return sum(np.sin(2 * np.pi * f * x) * np.exp(-x * 9) for f in (1568, 2349, 3136)) * .2
+T = lambda i, w, n=0: [x["s"] for x in words[i] if re.sub(r"[^a-z']", "", x["w"].lower()) == w][n]; S = lambda i: slots[i][0]
+for i in range(2, 19):
+    if i != 6 and i != 12: at(fx, S(i) - .2, whoosh(), .5)
+for t0 in (.12, T(2, "too"), T(3, "discount"), T(4, "never"), T(5, "ten"), T(6, "twenty"), T(7, "leave"), T(8, "compared"), T(9, "calm"), T(10, "one"), T(12, "don't"), T(13, "often"), T(14, "easy"), T(16, "find"), T(17, "red"), T(17, "green"), T(18, "cutting"), T(19, "cutting")): at(fx, t0 - .04, buzz(), .8)
+for t0 in (T(3, "discount"), T(5, "ten"), T(6, "twenty"), T(7, "price"), T(15, "closed")): at(fx, t0, thud(), .9)
+for t0 in (T(2, "too"), T(5, "too"), T(5, "okay"), T(6, "still"), T(6, "okay"), T(10, "one"), T(10, "no"), T(10, "no", 1), S(11) + .15, T(12, "real"), T(13, "i'm"), T(8, "what"), T(18, "keep"), T(19, "keeping")): at(fx, t0, pop(), .45)
+for t0 in (T(9, "calm"), T(17, "green"), T(8, "what")): at(fx, t0, shine(), .5)
+for t0 in (T(14, "cut"), T(18, "cutting") + .1, T(19, "cutting") + .1): at(fx, t0, snip(), .7)
+at(fx, T(4, "never"), glass(), .9); at(fx, T(4, "never"), thud(), .8); at(fx, T(15, "closed"), cash(), .7)
+drop, b = S(2) - .06, 60 / 112; last = words[19][-1]["s"]; ch = [(45, 48, 52), (41, 45, 48), (48, 52, 55), (43, 47, 50)]; hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+saw = lambda f, x: 2 * ((f * x) % 1) - 1
+for bar in range(-2, 40):
+    T0 = drop + bar * 4 * b
+    if T0 > last: break
+    c = ch[bar % 4]; x = tt(4 * b); pad = sum(saw(hz(m + 12) * d, x) for m in c for d in (.997, 1.003)) * np.minimum(1, np.minimum(x * 4, (4 * b - x) * 4)); pad = lp(pad, 700) * .05
+    if T0 >= 0: at(mu, T0, pad)
+    elif T0 > -4 * b: at(mu, 0, pad[int(-T0 * SR):])
+    if bar < 0: continue
+    for q in range(16):
+        u = T0 + q * b / 4
+        if u >= last: break
+        if q % 4 == 0: y = tt(.25); at(mu, u, np.sin(2 * np.pi * (46 * y + 6 * (1 - np.exp(-y * 38)))) * np.exp(-y * 14), .8)
+        if q in (4, 12): y = tt(.16); at(mu, u, bp(rng.standard_normal(len(y)), 900, 5000) * np.exp(-y * 26), .5)
+        if q % 2 == 0: y = tt(.05); at(mu, u, hp(rng.standard_normal(len(y)), 7500) * np.exp(-y * 80), .22 if q % 4 else .12)
+        if q in (0, 3, 6, 8, 11, 14): y = tt(b / 4 * 1.4); at(mu, u, lp(saw(hz(c[0] - 12), y), 420) * np.exp(-y * 5), .6)
+        if q % 2 == 1 or q == 0: y = tt(.3); m = c[(q // 2) % 3] + 24; at(mu, u, (np.sin(2 * np.pi * hz(m) * y) + .3 * np.sin(4 * np.pi * hz(m) * y)) * np.exp(-y * 13), .14)
+i = int(last * SR); mu[i:] = 0; y = tt(1.6); at(mu, last, sum(np.sin(2 * np.pi * hz(m) * y) for m in (33, 45, 57, 60, 64)) * np.exp(-y * 3.2), .35); at(mu, last, thud(), .8)
+fx, mu = fx[:N], mu[:N]; f = int(.12 * SR); mu[-f:] *= np.linspace(1, 0, f); fx[-f:] *= np.linspace(1, 0, f); rms = lambda x: np.sqrt(np.mean(x ** 2))
+v = voice + .16 * hp(voice, 3500); env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); duck = 1 - .4 * np.clip(env / .05, 0, 1)
+mix = v + mu / rms(mu) * rms(v) * 10 ** (-15.5 / 20) * duck + fx * .085; mix = np.tanh(mix * 1.0)
+(mix * .8 / np.abs(mix).max()).astype(np.float32).tofile(work + "/mix.f32"); v.astype(np.float32).tofile(work + "/voice.f32")
+c = "highpass=f=60,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=120"
+j = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", work + "/mix.f32", "-af", c + ",loudnorm=I=-13.5:TP=-1.5:LRA=9:print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr; m = json.loads(j[j.rindex("{"):])
+gain = -13.5 - float(m["input_i"]); subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", work + "/mix.f32", "-af", f"{c},volume={gain:.2f}dB,alimiter=limit=0.8:level=0:attack=3:release=60", "-ac", "2", "-ar", "48000", work + "/mix.wav"], check=True)
+print("length", END, "s; words", sum(map(len, words.values())))
