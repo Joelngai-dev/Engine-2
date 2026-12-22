@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Build the short on the reference video's measured timeline.
 
-  python3 build.py guide OUT.mp4 --voice DIR   opening frame + voice files DIR/01.wav, 02.wav ...
-  python3 build.py final OUT.mp4 --clips DIR   your clips DIR/01.mp4, 02.mp4 ... (one per line)
+  python3 build.py guide PROJECT OUT.mp4 --voice DIR   opening frame + voice files DIR/01.wav, 02.wav ...
+  python3 build.py final PROJECT OUT.mp4 --clips DIR   your clips DIR/01.mp4, 02.mp4 ... (one per line)
 
+PROJECT is a folder with lines.json and opening_frame.png.
 For final, clip 01 is the silent listening shot and DIR/01.wav is the interviewer's question.
 Each line is trimmed to its speech, fitted to its slot (speed 0.92x to 1.25x), then captioned.
 Needs ffmpeg, pillow, numpy. Fonts: Inter.
@@ -13,7 +14,6 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, FPS, SR = 1080, 1920, 30, 48000
 CAP_Y, STICKER_Y = 1168, 1350            # measured off the reference (caption centre ~61%, sticker ~70%)
 FONT = "/usr/share/fonts/opentype/inter/InterDisplay-%s.otf"
@@ -87,10 +87,10 @@ def guide_png(l, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["guide", "final"]); ap.add_argument("out")
+    ap.add_argument("mode", choices=["guide", "final"]); ap.add_argument("project"); ap.add_argument("out")
     ap.add_argument("--voice"); ap.add_argument("--clips")
     a = ap.parse_args()
-    P = json.load(open(os.path.join(HERE, "lines.json"))); L = P["lines"]; end = P["end"]
+    P = json.load(open(os.path.join(a.project, "lines.json"))); L = P["lines"]; end = P["end"]
     src = os.path.abspath(a.voice if a.mode == "guide" else a.clips)
     tmp = tempfile.mkdtemp(); T = lambda *p: os.path.join(tmp, *p)
 
@@ -129,7 +129,7 @@ def main():
         enc = ["-frames:v", n, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", 17, "-pix_fmt", "yuv420p", o]
         if a.mode == "guide":
             guide_png(l, T(f"g{i}.png"))
-            ff("-loop", 1, "-i", os.path.join(HERE, "opening_frame.png"), "-i", T(f"g{i}.png"),
+            ff("-loop", 1, "-i", os.path.join(a.project, "opening_frame.png"), "-i", T(f"g{i}.png"),
                "-filter_complex", f"[0]{COVER}[b];[b][1]overlay", "-threads", 2, *enc)
         else:
             t0 = 0 if l["who"] == "interviewer" else max(0, l["src_in"] - 2 / FPS)

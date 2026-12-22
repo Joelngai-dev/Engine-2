@@ -1,0 +1,305 @@
+{
+ "end": 54.1,
+ "sticker": {
+  "text": [
+   "THE SALES RED FLAG",
+   "NOBODY NOTICES"
+  ],
+  "from": 0.0,
+  "to": 3.6
+ },
+ "lines": [
+  {
+   "id": 1,
+   "beat": "QUESTION",
+   "who": "interviewer",
+   "slot": [
+    0.0,
+    3.5
+   ],
+   "say": "What's a red flag in salespeople that almost nobody notices?",
+   "caps": [
+    "what's a *red flag*",
+    "in *salespeople*",
+    "that almost",
+    "*nobody notices?*"
+   ],
+   "move": "You only listen: mouth closed, head tilted, eyes on the interviewer beside the camera"
+  },
+  {
+   "id": 2,
+   "beat": "THE RULE",
+   "who": "you",
+   "slot": [
+    3.98,
+    7.4
+   ],
+   "say": "If a customer tells you that your price is too high,",
+   "caps": [
+    "if a *customer*",
+    "tells you that your price",
+    "is *too high*"
+   ],
+   "move": "Hands down, almost still, thinking it through"
+  },
+  {
+   "id": 3,
+   "beat": "THE RULE",
+   "who": "you",
+   "slot": [
+    7.9,
+    10.75
+   ],
+   "say": "and you give a discount straight away,",
+   "caps": [
+    "and you *give a discount*",
+    "/straight away/"
+   ],
+   "move": "One hand flicks forward, as if handing something over too quickly"
+  },
+  {
+   "id": 4,
+   "beat": "THE RULE",
+   "who": "you",
+   "slot": [
+    11.45,
+    15.6
+   ],
+   "say": "then you've just told them your first price was never real.",
+   "caps": [
+    "then you've just",
+    "/told them/",
+    "your *first price*",
+    "*was never real*"
+   ],
+   "move": "Flat hand steps down through the air, slow, one step per phrase"
+  },
+  {
+   "id": 5,
+   "beat": "ACT IT OUT",
+   "who": "you",
+   "slot": [
+    16.78,
+    18.9
+   ],
+   "say": "Too expensive. Okay, ten percent off.",
+   "caps": [
+    "*too expensive*",
+    "okay *10% off*"
+   ],
+   "move": "Lean back on the customer's line, then push one open hand forward on the discount"
+  },
+  {
+   "id": 6,
+   "beat": "ACT IT OUT",
+   "who": "you",
+   "slot": [
+    19.02,
+    21.2
+   ],
+   "say": "Still expensive. Okay, twenty percent.",
+   "caps": [
+    "*still expensive*",
+    "okay *20%*"
+   ],
+   "move": "Same again, a little faster, the other hand pushes forward"
+  },
+  {
+   "id": 7,
+   "beat": "WHAT I WANT",
+   "who": "you",
+   "slot": [
+    21.46,
+    23.75
+   ],
+   "say": "I want you to leave the price alone,",
+   "caps": [
+    "/I want you/ to",
+    "*leave the price alone*"
+   ],
+   "move": "Fingertips together in a steeple, straight tone"
+  },
+  {
+   "id": 8,
+   "beat": "WHAT I WANT",
+   "who": "you",
+   "slot": [
+    24.0,
+    26.75
+   ],
+   "say": "and ask, too expensive compared to what?",
+   "caps": [
+    "and ask *too expensive*",
+    "*compared to what?*"
+   ],
+   "move": "Open both palms, curious, eyebrows up"
+  },
+  {
+   "id": 9,
+   "beat": "THE NAME",
+   "who": "you",
+   "slot": [
+    27.74,
+    29.6
+   ],
+   "say": "I call it the calm question.",
+   "caps": [
+    "I call it",
+    "the *calm question*"
+   ],
+   "move": "Hands come to rest in front, small nod on 'calm question'"
+  },
+  {
+   "id": 10,
+   "beat": "THE NAME",
+   "who": "you",
+   "slot": [
+    29.85,
+    31.7
+   ],
+   "say": "One question, no panic, no discount.",
+   "caps": [
+    "*one question*",
+    "no panic",
+    "*no discount*"
+   ],
+   "move": "One hand chops lightly on each comma"
+  },
+  {
+   "id": 11,
+   "beat": "THE NAME",
+   "who": "you",
+   "slot": [
+    31.9,
+    34.0
+   ],
+   "say": "Until you've asked the calm question,",
+   "caps": [
+    "until you've asked",
+    "the *calm question*"
+   ],
+   "move": "Open one hand to the side"
+  },
+  {
+   "id": 12,
+   "beat": "THE NAME",
+   "who": "you",
+   "slot": [
+    34.15,
+    35.95
+   ],
+   "say": "you don't know the real problem.",
+   "caps": [
+    "you *don't know*",
+    "the *real problem*"
+   ],
+   "move": "One hand lands flat in front, final"
+  },
+  {
+   "id": 13,
+   "beat": "WHY",
+   "who": "you",
+   "slot": [
+    36.14,
+    38.4
+   ],
+   "say": "And too expensive often means I'm not sure.",
+   "caps": [
+    "and *too expensive*",
+    "often means",
+    "/I'm not sure/"
+   ],
+   "move": "One hand rests on the chest on 'I'm not sure'"
+  },
+  {
+   "id": 14,
+   "beat": "WHY",
+   "who": "you",
+   "slot": [
+    38.5,
+    40.8
+   ],
+   "say": "It's so easy to cut the price",
+   "caps": [
+    "it's so /easy/",
+    "to *cut the price*"
+   ],
+   "move": "Two fingers make a small scissors snip"
+  },
+  {
+   "id": 15,
+   "beat": "WHY",
+   "who": "you",
+   "slot": [
+    40.9,
+    43.2
+   ],
+   "say": "and tell yourself that you closed the deal,",
+   "caps": [
+    "and *tell yourself*",
+    "that you *closed the deal*"
+   ],
+   "move": "Small thumbs up, not smiling"
+  },
+  {
+   "id": 16,
+   "beat": "WHY",
+   "who": "you",
+   "slot": [
+    43.3,
+    45.75
+   ],
+   "say": "but not find out what scared them.",
+   "caps": [
+    "but *not find out*",
+    "*what scared them*"
+   ],
+   "move": "Hands settle, slight head shake"
+  },
+  {
+   "id": 17,
+   "beat": "VERDICT",
+   "who": "you",
+   "slot": [
+    46.12,
+    48.95
+   ],
+   "say": "So that's my red flag, and my green flag.",
+   "caps": [
+    "so that's my *red flag*",
+    "and my *green flag*"
+   ],
+   "move": "Left hand open on 'red', right hand open on 'green'"
+  },
+  {
+   "id": 18,
+   "beat": "THE FLIP",
+   "who": "you",
+   "slot": [
+    49.24,
+    51.55
+   ],
+   "say": "Are you cutting doubt to keep the price,",
+   "caps": [
+    "are you *cutting doubt*",
+    "to *keep the price*"
+   ],
+   "move": "Hand sweeps left to right, slow"
+  },
+  {
+   "id": 19,
+   "beat": "THE FLIP",
+   "who": "you",
+   "slot": [
+    51.65,
+    53.95
+   ],
+   "say": "or cutting the price and keeping the doubt?",
+   "caps": [
+    "or *cutting the price*",
+    "and *keeping the doubt?*"
+   ],
+   "move": "Hand sweeps back, stop dead, hold the look"
+  }
+ ]
+}

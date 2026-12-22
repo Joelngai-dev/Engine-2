@@ -165,7 +165,7 @@ Same man, same clothes, same room as the image. Locked camera, no zoom. He talks
 ## Put it together
 
 ```
-python3 build.py final final.mp4 --clips clips
+python3 ../build.py final . final.mp4 --clips clips
 ```
 
 `clips/01.wav` is the interviewer's question. The one in the folder is a synthetic voice; replace it with a friend's voice if
