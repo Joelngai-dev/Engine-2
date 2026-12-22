@@ -1,7 +1,7 @@
 {
-  "seconds": 1.06,
-  "repeat_seconds": 0.88,
-  "lead": 0.54,
+  "seconds": 0.84,
+  "repeat_seconds": 0.7,
+  "lead": 0.44,
   "swap": 0.56,
   "join": 0.66,
   "opening": "reveal",
