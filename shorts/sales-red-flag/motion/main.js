@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const W = 1080, H = 1920, FPS = 30;
 await Promise.all(['100px Anton', 'italic 900 88px Poppins', '700 40px Poppins'].map(f => document.fonts.load(f)));
-const P = await import('./props.js'), { C } = P;
+const P = await import('./props.js'), { C } = P, { play, reveal } = await import('./transitions.js'), TR = await (await fetch('transitions.json')).json();
 const lines = await (await fetch('timing.json')).json(), END = lines.end;
 const WT = lines.words;
 const me = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'presenter.png'; });
@@ -64,12 +64,16 @@ function captions(x, t) {
 }
 const lit = me && once('me', () => { const [c, x] = cv(1180, 2000); const tint = (col, dx) => { const [m, q] = cv(1180, 2000); q.drawImage(me, 50, 50); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, 1180, 2000); x.save(); x.filter = 'blur(16px)'; x.drawImage(m, dx, 0); x.drawImage(m, dx, 0); x.restore(); }; tint(C.cyan, -12); tint(C.pink, 12); x.drawImage(me, 50, 50); return c; });
 
+// the photo cut-out, unchanged; hair just under the sign
+function man(x, dx = 0, dy = 0, z = 1) { if (lit) x.drawImage(lit, W / 2 + dx - 590 * z, 1930 - 1931 * z + 175 + dy, 1180 * z, 2000 * z); }
+const FLASH = T(1, 'red');
+
 // ---------- scenes: add(from line, colour, build(stage) -> update(t), {sign(t), under(x,t), over(x,t), name})
 const SC = []; const add = (t0, col, name, build, o = {}) => SC.push({ t0, col, name, build, ...o });
 const sg = (...r) => t => [r];
 
 add(0, C.pink, 'hook', s => { const f = P.flag(C.red), g = P.flag(C.red); s.add(f, g); return t => { put(f, 1.62, -.15, -.5, .6 * pop(t, .1)); f.rotation.z = -.06; put(g, -2.9, -.15, -.5, .6 * pop(t, .25)); g.rotation.z = .06; f.userData.wave(t); g.userData.wave(t + 1); }; },
-  { sign: () => [[['SALES', C.cyan, 185], ['RED FLAG', C.pink, 205]], .12], over: (x, t) => { if (lit) { const z = 1.0 + .012 * t; x.drawImage(lit, W / 2 - 590 * z, 1930 - 1931 * z + 175 + (1 - out(k(t, -.2, .5))) * 200, 1180 * z, 2000 * z); } } });
+  { sign: () => [[['SALES', C.cyan, 185], ['RED FLAG', C.pink, 205]], FLASH], over: (x, t) => man(x, 0, 0, 1 + .012 * t) });
 add(S0(2), C.orange, 'too-high', s => { const g = P.tag('$100'), b = P.bubble('$$$ ?!', { edge: C.orange, w: 2.9, h: 1.3, tail: -1 }), u = [0, 1, 2].map(() => P.coin()); s.add(g, b, ...u); const a = S0(2), q = T(2, 'too');
   return t => { put(g, -.45, -.95, 0, 1.04 * pop(t, a)); g.rotation.set(0, Math.sin(t * 2.2) * .32, Math.sin(t * 2.6) * .07 + shake(t, q)); put(b, 1.1, 1.3, 1.2, .92 * pop(t, q)); b.rotation.set(0, -.12, .06 + shake(t, q, .06)); u.forEach((c, i) => { put(c, [-2.3, 2.3, -2.1][i], [1.2, -1.1, -2.1][i] + Math.sin(t * 2 + i * 2) * .14, -1.2, .55 * pop(t, a + .15 + i * .1)); c.rotation.y = Math.sin(t * 2.4 + i * 2) * .9; }); }; }, { sign: t => t < T(2, 'too') - .06 ? [[['YOUR PRICE', C.orange, 230]], S0(2) + .25] : [[['TOO HIGH?', C.pink, 230]], T(2, 'too')] });
 add(S0(3), C.pink, 'discount', s => { const g = P.tag('$100'), b = P.burst('DISCOUNT', C.red); s.add(g, b); const a = S0(3), q = T(3, 'discount');
@@ -98,43 +102,39 @@ add(S0(15), C.yellow, 'closed-the-deal', s => { const g = P.trophy(), c = P.conf
 add(S0(16), C.violet, 'what-scared-them', s => { const g = P.ghost(), m = P.magnifier(), l = new THREE.PointLight('#fff', 0, 12); s.add(g, m, l); const a = S0(16), q = T(16, 'scared');
   return t => { const f = out(k(t, q - .12, .3)); put(g, mix(.4, 0, f), -.95 + Math.sin(t * 2.4) * .1, 0, 1.25); g.rotation.set(0, Math.sin(t * 1.4) * .25, shake(t, q, .1)); g.children[0].material.emissiveIntensity = mix(.02, .06, f); g.children[0].material.color.set('#f3ecff').multiplyScalar(mix(.16, 1, f)); const x = mix(-1.9, .15, io(k(t, a, q - a))); put(m, x, mix(1.0, -.35, io(k(t, a, q - a))), 2.6, 1.0); l.position.set(x, .2, 4); l.intensity = 14; }; }, { sign: () => [[['WHAT SCARED', C.violet, 185], ['THEM?', C.violet, 185]], T(16, 'find')] });
 add(S0(17), C.red, 'two-flags', s => { const r = P.flag(C.red), g = P.flag('#00D977'); s.add(r, g); const a = S0(17), q = T(17, 'red'), w = T(17, 'green');
-  return t => { const A = out(k(t, q, .2)) * (1 - .75 * out(k(t, w, .25))), B = out(k(t, w, .2)); put(r, -2.72, -.45 + .18 * A, .5 * A, (.94 + .12 * A) * pop(t, a)); put(g, .18, -.45 + .18 * B, .5 * B, (.94 + .12 * B) * pop(t, a + .1)); r.userData.wave(t); g.userData.wave(t + .6); r.userData.lit(.12 + A); g.userData.lit(.12 + B); }; }, { sign: t => t < T(17, 'green') - .06 ? [[['RED FLAG', C.pink, 230]], T(17, 'red')] : [[['GREEN FLAG', C.green, 230]], T(17, 'green')] });
+  return (t, clean) => { const A = out(k(t, q, .2)) * (1 - .75 * out(k(t, w, .25))), B = out(k(t, w, .2)); if (clean) { put(r, -2.72, -.45 + .18 * A, .5 * A, (.94 + .12 * A) * pop(t, a)); put(g, .18, -.45 + .18 * B, .5 * B, (.94 + .12 * B) * pop(t, a + .1)); } else { put(r, -2.95, .55, -.4, (.62 + .1 * A) * pop(t, a)); put(g, 1.5, .55, -.4, (.62 + .1 * B) * pop(t, a + .1)); } r.userData.wave(t); g.userData.wave(t + .6); r.userData.lit(.12 + A); g.userData.lit(.12 + B); }; }, { sign: t => t < T(17, 'green') - .06 ? [[['RED FLAG', C.pink, 230]], T(17, 'red')] : [[['GREEN FLAG', C.green, 230]], T(17, 'green')], over: (x, t) => man(x, 0, 0, 1 + .012 * (t - S0(17) - .4)) });
 add(S0(18), C.blue, 'which-one', s => { const cd = [P.card(2.62, 4.5, C.cyan), P.card(2.62, 4.5, C.pink)], gA = P.ghost(), gB = P.ghost(), tA = P.tag('$100', false), tB = P.tagCut('$100'), ok = P.check(C.green, .5), no = P.cross(C.pink, .45), sc = P.scissors(C.cyan), sd = P.scissors(C.pink); tB.children[0].children[1].visible = false; s.add(...cd, gA, gB, tA, tB, ok, no, sc, sd); const a = S0(18), q = T(18, 'cutting'), kp = T(18, 'keep'), b = S0(19), q2 = T(19, 'cutting'), kd = T(19, 'keeping');
   return t => { const X = 1.42; cd.forEach((c, i) => { const p = pop(t, a + i * .08), dim = i ? t < b : t >= b; put(c, (i ? 1 : -1) * X, -.45, dim ? -.6 : .15, p); });
     const f = out(k(t, q + .1, .5)); put(gA, -X, .75, .7, mix(.62, .22, f) * pop(t, a + .05)); gA.rotation.z = Math.sin(t * 9) * .1 * f; put(sc, mix(-.1, -.55, out(k(t, a, .3))), .78, 1.3, .42 * (1 - k(t, q + .7, .2)) * pop(t, a)); sc.userData.open(.5 + .5 * Math.cos((t - q) * 14)); put(tA, -X, -1.35, .7, .56 * (1 + .2 * (t > kp ? Math.exp(-(t - kp) * 7) : 0)) * pop(t, a + .1)); put(ok, -.62, -2.25, 1.4, .5 * pop(t, kp));
     const h = Math.max(0, t - q2 - .12); put(tB, X, .85, .7, .56 * pop(t, a + .15)); tB.userData.fall(Math.min(h * .9, 1.15)); tB.children[1].visible = h < 1.1; put(sd, mix(3.6, 2.35, out(k(t, b, .25))), .7, 1.3, t < b ? 0 : .42 * (1 - k(t, q2 + .7, .2))); sd.userData.open(t < q2 ? .5 + .5 * Math.cos((t - b) * 16) : 1 - out(k(t, q2, .1))); put(gB, X, -1.5, .8, mix(.4, .86, out(k(t, kd, .4))) * pop(t, a + .2)); gB.rotation.z = Math.sin(t * 4) * .08; put(no, 2.05, -2.25, 1.7, .45 * pop(t, kd + .2)); }; }, { sign: t => t < S0(19) ? [[['CUT DOUBT', C.cyan, 230]], T(18, 'cutting')] : [[['OR CUT PRICE?', C.pink, 230]], T(19, 'cutting')] });
 
 // ---------- frame
-const TR = ['blur', 'slice', 'strips', 'diamonds'], TD = .3;
 const [bl, bx] = cv(270, 480), [cA, xA] = cv(), [cB, xB] = cv(), [out2, X] = cv(); document.body.append(out2);
-export function scene(i, t, x, clean) {
-  const s = SC[i]; if (!s.stage) { s.stage = stage(); s.up = s.build(s.stage); } s.up(t);
+export function scene(i, t, x, clean, noMan) {
+  const s = SC[i]; if (!s.stage) { s.stage = stage(); s.up = s.build(s.stage); } s.up(t, clean);
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(backdrop(s.col), 0, 0);
   cam.position.set(Math.sin(t * .7) * .25, .08 * Math.sin(t * .9), 20 - .22 * Math.min(4, t - s.t0)); cam.lookAt(0, 0, 0); R.render(s.stage, cam);
   bx.clearRect(0, 0, 270, 480); bx.filter = 'blur(7px)'; bx.drawImage(R.domElement, 0, 0, 270, 480); bx.filter = 'none'; x.save(); x.globalAlpha = .55; x.drawImage(bl, 0, 0, W, H); x.restore(); x.drawImage(R.domElement, 0, 0);
   x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .16; x.drawImage(bl, 0, 0, W, H); x.restore();
   if (s.sign && !clean) { const [rows, at] = s.sign(t), a = flicker(t, at - .05); if (a > 0) { x.save(); x.globalAlpha = a; const one = rows.length === 1; x.drawImage(sign(rows, one ? 215 : 160), 0, 0); x.restore(); } }
-  if (s.over && !clean) s.over(x, t);
+  if (s.over && !clean && !noMan) s.over(x, t);
   if (s.flash) { const d = t - s.flash(); if (d >= 0 && d < .18) { x.fillStyle = `rgba(255,255,255,${.6 * (1 - d / .18)})`; x.fillRect(0, 0, W, H); } }
 }
-function blend(x, a, b, p, kind) {
-  x.setTransform(1, 0, 0, 1, 0, 0); const e = io(p);
-  if (kind === 'blur') { const o = e * W; for (let i = 0; i < 5; i++) { x.globalAlpha = 1 / (i + 1); const d = (i - 2) * 46 * Math.sin(p * Math.PI); x.drawImage(a, -o + d, 0); x.drawImage(b, W - o + d, 0); } x.globalAlpha = 1; return; }
-  x.drawImage(a, 0, 0); x.save(); x.beginPath();
-  if (kind === 'slice') for (let i = 0; i < 6; i++) { const y = i * 400 - 260, w = (W + 500) * cl(e * 1.5 - i * .1), d = i % 2; const x0 = d ? W + 250 - w : -250; x.moveTo(x0, y + 260); x.lineTo(x0 + w, y); x.lineTo(x0 + w, y + 402); x.lineTo(x0, y + 662); x.closePath(); }
-  if (kind === 'strips') for (let i = 0; i < 9; i++) { const w = W * cl(e * 1.7 - (i * 5 % 9) * .08); x.rect(i % 2 ? W - w : 0, i * 214, w, 215); }
-  if (kind === 'diamonds') for (let j = -1; j < 12; j++) for (let i = -1; i < 8; i++) { const cx = i * 180 + (j % 2 ? 90 : 0), cy = j * 180, r = 190 * cl(e * 1.6 - (j + 1) * .045); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.closePath(); }
-  x.clip(); x.drawImage(b, 0, 0); x.restore();
-}
 const idx = t => { let i = 0; SC.forEach((s, j) => { if (t >= s.t0) i = j; }); return i; };
+// each cut starts in the pause before the new line, so the new picture is up as its first words land
+const D = TR.seconds, [cC, xC] = cv(), LAST = i => Math.max(...lines.lines.filter(l => l.slot[1] <= SC[i].t0 + .02).map(l => l.slot[1]));
+SC.forEach((s, i) => { if (i) s.cut = s.t0 - cl(s.t0 - LAST(i) + .12, .16, .34); });
+const tint = (x, col, p) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'screen'; x.globalAlpha = .34 * (1 - io(cl((p - .55) / .45))); x.fillStyle = col; x.fillRect(0, 0, W, H); x.restore(); };
+const hook = (x, t) => reveal(x, t - FLASH, () => scene(0, t, x), y => man(y, 0, 0, 1 + .012 * t));
 window.frame = (n, q = .93) => {
-  const t = n / FPS, i = idx(t), s = SC[i], p = (t - s.t0) / TD;
-  if (i > 0 && p < 1) { scene(i - 1, t, xA); scene(i, t, xB); blend(X, cA, cB, p, TR[(i - 1) % 4]); } else scene(i, t, X);
-  const lp = (t - (END - .3)) / .3; if (lp > 0) { xA.drawImage(out2, 0, 0); scene(0, .35, xB); blend(X, cA, cB, cl(lp), 'blur'); } // ends on the opening picture so it loops
-  X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; if (lp <= 0) captions(X, t);
+  const t = n / FPS, j = SC.findIndex((s, i) => i && t >= s.cut && t < s.cut + D), LD = .5, lp = (t - (END - LD)) / LD;
+  if (j > 0) { const s = SC[j], p = (t - s.cut) / D, kind = TR.into[s.name]; j === 1 ? hook(xA, t) : scene(j - 1, t, xA); scene(j, t, xB); const e = {}; if (kind === 'cutout') { scene(j, t, xC, false, true); tint(xC, s.col, p); e.behind = cC; e.man = (x, dx, dy, z) => man(x, dx, dy, z * (1 + .012 * (t - S0(17) - .4))); } else if (kind !== 'blur') tint(xB, s.col, p); play(kind, X, cA, cB, p, s.col, e); }
+  else if (idx(t) === 0) hook(X, t); else scene(idx(t), t, X);
+  if (lp >= 0) { xA.setTransform(1, 0, 0, 1, 0, 0); xA.globalAlpha = 1; xA.drawImage(out2, 0, 0); hook(xB, 0); play(TR.ending, X, cA, cB, cl(lp + 1 / FPS / LD), C.cyan); } // whips back into the first frame, so it loops
+  X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; if (lp < 0) captions(X, t);
   return out2.toDataURL('image/jpeg', q);
 };
 window.clean = (name, dt) => { const i = SC.findIndex(s => s.name === name), s = SC[i]; scene(i, s.t0 + dt, X, true); return out2.toDataURL('image/jpeg', .93); };
-window.info = () => ({ frames: Math.round(END * FPS), scenes: SC.map((s, i) => ({ name: s.name, t0: s.t0, t1: SC[i + 1]?.t0 ?? END, flash: s.flash?.() })), signs: [] });
+window.info = () => ({ frames: Math.round(END * FPS), scenes: SC.map((s, i) => ({ name: s.name, t0: s.t0, t1: SC[i + 1]?.t0 ?? END, cut: s.cut, kind: i ? TR.into[s.name] : TR.opening })), signs: [] });
 window.K = { P, C, THREE, R, cam, stage, cv, sign, backdrop, lit, W, H };
 window.ready = true;
