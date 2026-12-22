@@ -1,38 +1,60 @@
-// The 12 transitions of the neon style. Each piece slides in with a neon outline, holds for a beat, then grows and joins up.
-// play(kind, ctx, from, to, p, colour, extra): from/to are canvases the size of ctx, p runs 0 to 1.
+// The 12 transitions, built as stacked layers like a CapCut edit:
+//   1. the old place, at the back   2. cut-out pieces of the whole next scene, landing one by one   3. the old subject, always in front
+//   4. the new subject, which jumps to the front just before the pieces join up
+// Nothing is tinted or outlined with light: every piece is a real crop of the next picture.
 export const NAMES = { reveal: 'Background Reveal', triple: 'Triple Horizontal Split', expand: 'Expanding Mask', blinds: 'Vertical Venetian Blinds', pip: 'Picture-in-Picture', diamonds: 'Diamond Tile Reveal', blur: 'Motion Blur Slide', slice: 'Diagonal Slice Wipe', lattice: 'Diamond Grid Mask', cutout: 'Layered Character Cutout', slices: 'Staggered Horizontal Strips', loop: 'Seamless Loop' };
-const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), k = (t, a, d) => cl((t - a) / d), io = x => x * x * (3 - 2 * x), out = x => 1 - (1 - x) ** 3, mix = (a, b, x) => a + (b - a) * x;
-const back = x => x <= 0 ? 0 : 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; // pops in with a small bounce
-const IN = .4, HOLD = .6, grow = p => io(k(p, HOLD, 1 - HOLD));
-const rect = (x, y, w, h, r = 0) => { const q = new Path2D(); q.roundRect(x, y, Math.max(0, w), Math.max(0, h), r); return q; };
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), k = (t, a, d) => cl((t - a) / d), io = x => x * x * (3 - 2 * x), out = x => 1 - (1 - x) ** 3, mix = (a, b, x) => a + (b - a) * x, back = x => x <= 0 ? 0 : 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+const rect = (x, y, w, h) => { const q = new Path2D(); q.rect(x, y, Math.max(0, w), Math.max(0, h)); return q; };
 const poly = pts => { const q = new Path2D(); pts.forEach((v, i) => q[i ? 'lineTo' : 'moveTo'](...v)); q.closePath(); return q; };
-function edge(x, path, col, a) { // neon outline
-  if (a <= .01) return; x.save(); x.globalAlpha = a; x.lineJoin = 'round'; x.shadowColor = col; x.shadowBlur = 38; x.strokeStyle = col; x.lineWidth = 11; x.stroke(path); x.shadowBlur = 14; x.stroke(path); x.shadowBlur = 0; x.strokeStyle = '#ffffffd0'; x.lineWidth = 3.5; x.stroke(path); x.restore();
+const quad = (cx, cy, w, h, a = 0) => { const c = Math.cos(a), s = Math.sin(a); return poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [cx + u * w / 2 * c - v * h / 2 * s, cy + u * w / 2 * s + v * h / 2 * c])); };
+// one piece: a soft shadow on whatever lies under it, then the picture through the mask. o.frame = thin black border, o.box = draw the picture at this size. The picture never moves with the piece, so all pieces line up as one scene
+function piece(x, img, path, o = {}) {
+  const sh = o.shadow ?? 1; if (sh > .01) { x.save(); x.shadowColor = `rgba(0,0,0,${.75 * sh})`; x.shadowBlur = 46; x.shadowOffsetY = 16; x.fillStyle = '#000'; x.fill(path); x.restore(); }
+  x.save(); x.clip(path); o.box ? x.drawImage(img, ...o.box) : x.drawImage(img, 0, 0); x.restore(); if (o.frame > .3) { x.save(); x.strokeStyle = '#06070b'; x.lineWidth = o.frame; x.lineJoin = 'miter'; x.stroke(path); x.restore(); }
 }
-function pane(x, img, path, col, a, box) { x.save(); x.clip(path); box ? x.drawImage(img, ...box) : x.drawImage(img, 0, 0); x.restore(); edge(x, path, col, a); }
+const land = (p, a) => p < a ? null : 1 - out(k(p, a, .07)); // how far a piece still has to settle: 1 to 0
 const KIND = {
-  triple(x, b, p, col, W, H) { const g = grow(p); for (let i = 0; i < 3; i++) { const e = out(k(p, i * .07, IN - .12)), h = H / 3, w = mix(W - 130, W + 24, g), hh = mix(h - 120, h + 24, g), cx = W / 2 + (1 - e) * (i % 2 ? -1 : 1) * W * 1.1, cy = mix(H / 2 + (i - 1) * (h - 85), h * (i + .5), g); pane(x, b, rect(cx - w / 2, cy - hh / 2, w, hh, 22 * (1 - g)), col, 1 - g); } },
-  expand(x, b, p, col, W, H) { const g = grow(p) ** 1.5, e = back(k(p, 0, IN)), s = 1 + .04 * Math.sin(p * 9), w = mix(560 * e * s, W + 160, g), h = mix(900 * e * s, H + 160, g); pane(x, b, rect(W / 2 - w / 2, mix(H * .47, H / 2, g) - h / 2, w, h, 70), col, Math.min(1, e) * (1 - g)); },
-  blinds(x, b, p, col, W, H) { const n = 8, g = grow(p), top = [.24, .24, .1, .3, .16, .2, .13, .27], bot = [.74, .82, .78, .7, .84, .76, .8, .72]; for (let i = 0; i < n; i++) { const e = out(k(p, i * .035, .16)), w = mix(W / n - 18, W / n + 4, g), t = mix(top[i], -.02, g) * H, u = mix(bot[i], 1.02, g) * H, m = (t + u) / 2; pane(x, b, rect(W / n * (i + .5) - w / 2, mix(m, t, e), w, (u - t) * e, 8 * (1 - g)), col, e * (1 - g)); } },
-  pip(x, b, p, col, W, H) { const g = grow(p); [[285, 560, .43], [800, 1130, .43], [W / 2, 850, .62]].forEach(([cx, cy, s], i) => { const e = back(k(p, i * .12, .2)), last = i === 2, z = last ? mix(s * e, 1.02, g) : s * e; if (z < .02) return; const w = W * z, h = H * z, X = last ? mix(cx, W / 2, g) : cx, Y = last ? mix(cy, H / 2, g) : cy; pane(x, b, rect(X - w / 2, Y - h / 2, w, h, 40 * (1 - g)), col, Math.min(1, e) * (1 - g), [X - w / 2, Y - h / 2, w, h]); }); },
-  diamonds(x, b, p, col, W, H) { const s = 275, g = grow(p); for (let j = 0; j < 7; j++) for (let i = 0; i < 4; i++) { const e = back(k(p, (i + j) * .022, .2)); if (e <= 0) continue; const r = mix(s * .64 * e, s + 6, g) / 2 * Math.SQRT2, cx = -10 + s * (i + .5), cy = s * (j + .5), a = mix(0, Math.PI / 4, g); pane(x, b, poly([0, 1, 2, 3].map(q => [cx + r * Math.cos(a + q * Math.PI / 2), cy + r * Math.sin(a + q * Math.PI / 2)])), col, Math.min(1, e) * (1 - g)); } },
-  slice(x, b, p, col, W, H) { const g = grow(p), th = -.56, h = 330, L = 2600, c = Math.cos(th), s = Math.sin(th), rot = (u, v) => [W / 2 + u * c - v * s, H / 2 + u * s + v * c]; for (let i = -4; i <= 4; i++) { const e = out(k(p, Math.abs(i) * .03, IN - .12)), o = (1 - e) * (i & 1 ? -1 : 1) * L, hh = mix(h - 44, h + 6, g) / 2, v = i * h; pane(x, b, poly([rot(o - L / 2, v - hh), rot(o + L / 2, v - hh), rot(o + L / 2, v + hh), rot(o - L / 2, v + hh)]), col, 1 - g); } },
-  lattice(x, b, p, col, W, H) { const s = 300, r0 = s / 2, r = r0 * (1 - .3 * out(k(p, 0, IN))) * (1 - grow(p)), clip = rect(0, 0, W, H), ln = new Path2D(); if (r > 1) for (let j = -1; j < H / r0 + 1; j++) for (let i = -1; i < 5; i++) { const cx = i * s + (j & 1 ? r0 : 0) + 60, cy = j * r0, d = poly([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]]); clip.addPath(d); ln.addPath(d); } x.save(); x.clip(clip, 'evenodd'); x.drawImage(b, 0, 0); x.restore(); edge(x, ln, col, k(p, 0, .12) * (1 - k(p, .85, .15))); },
-  slices(x, b, p, col, W, H) { const g = grow(p), hs = [150, 250, 110, 300, 180, 90, 280, 200, 130, 230]; let y = 0; hs.forEach((h, i) => { const e = out(k(p, (i * 3 % 10) * .02, IN - .14)), d = i % 2 ? 1 : -1, x0 = d * ((1 - e) * W * 1.15 + (1 - g) * (60 + (i * 37 % 5) * 45)), m = 7 * (1 - g); pane(x, b, rect(x0 - 10, y + m, W + 20, h + 1 - 2 * m), col, 1 - g); y += h; }); },
-  // extra.behind = the new scene without the presenter, extra.man(ctx, dx, dy, scale) draws the cut-out
-  cutout(x, b, p, col, W, H, { behind, man }) { const g = grow(p), d = out(k(p, .22, .5)), w = (W + 40) * d; if (d > 0) pane(x, behind, rect(W / 2 - w / 2, -20, w, H + 40), col, 1 - k(p, .55, .25)); const up = q => 1 - back(k(p, q, .34)); for (const s of [-1, 1]) if (g < 1) man(x, s * 330 * (1 - g), 120 * (1 - g) + 1500 * up(s < 0 ? .1 : .16), mix(.84, 1, g)); man(x, 0, 1500 * up(0), 1); },
+  triple(x, b, p, L, g, W, H) { L.triple.forEach((a, i) => { const e = land(p, a); if (e == null) return; const squeeze = io(k(p, .46, .1)) * 90, w = mix(W - 120 - squeeze, W + 20, g), h = mix(440, H / 3 + 2, g), cy = mix(H / 2 + (i - 1) * 520 - 30, H * (i + .5) / 3, g), dx = (i % 2 ? -1 : 1) * 260 * e; piece(x, b, rect(W / 2 - w / 2 + dx, cy - h / 2, w, h), { frame: 11 * (1 - g), shadow: 1 - g }); }); },
+  blinds(x, b, p, L, g, W, H, { flash }) { const n = 6; L.blinds.forEach((a, i) => { const e = land(p, a); if (e == null) return; const gi = io(k(p, .52 + i * .03, .17)), w = mix(W / n - 26, W / n + 1, g), t = mix(H * .27, 0, gi), u = mix(H * .73, H, gi), dy = (i % 2 ? 1 : -1) * 320 * e; piece(x, b, rect(W / n * (i + .5) - w / 2, t + dy, w, u - t), { shadow: 1 - g }); }); },
+  diamonds(x, b, p, L, g, W, H) { const nx = 3, ny = 5, cw = W / nx, ch = H / ny, m = L.diamonds; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = m[Math.min(i + j, m.length - 1)]; if (p < a) continue; const e = back(k(p, a, .1)), cx = cw * (i + .5), cy = ch * (j + .5), q = k(p, .53, .06); if (q <= 0) { const r = cw / 2 * e; piece(x, b, poly([[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]])); } else { const w = mix(cw * .72, cw + 1, g), h = mix(cw * .72, ch + 1, io(k(p, .56, .2))); piece(x, b, quad(cx, cy, w, h, Math.PI / 4 * (1 - out(q))), { shadow: 1 - g }); } } },
+  lattice(x, b, p, L, g, W, H) { const c = 430, gap = 26 * (1 - g), a45 = Math.PI / 4, u = c / Math.SQRT2; const cells = []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const cx = W / 2 + (i - j) * u, cy = H * .47 + (i + j) * u; if (cx > -c && cx < W + c && cy > -c && cy < H + c) cells.push([cx, cy, Math.hypot(cx - W / 2, cy - H * .47)]); } cells.sort((q, r) => q[2] - r[2] || q[0] - r[0]); const m = L.lattice; cells.forEach(([cx, cy], i) => { const a = m[Math.min(m.length - 1, Math.floor(i / cells.length * m.length * 1.05))]; if (p < a) return; const e = back(k(p, a, .1)), s = (c - gap) * mix(.3, 1, e) + (g > .97 ? 2 : 0); piece(x, b, quad(cx, cy, s, s, a45), { shadow: 1 - g }); }); },
+  slices(x, b, p, L, g, W, H) { const hs = [.13, .16, .11, .17, .15, .12, .16], off = [.1, -.07, -.2, .04, -.13, .16, -.04], wd = [.7, .82, .78, .74, .8, .66, .76]; let y = 0; hs.forEach((f, i) => { const h = f * H, e = land(p, L.slices[i]); if (e != null) { const w = mix(W * wd[i], W + 20, g), cx = W / 2 + W * off[i] * (1 - g), dx = (i % 2 ? -1 : 1) * W * .5 * e, m = 7 * (1 - g); piece(x, b, rect(cx - w / 2 + dx, y + m, w, h - 2 * m + 1), { shadow: 1 - g }); } y += h; }); },
+  // a strip turns through flashes of other scenes, then two halves of the next one shoot in from both sides and close
+  slice(x, b, p, L, g, W, H, { flash }) { const m = L.slice; for (let i = 0; i < 3; i++) if (p >= m[i] && p < (i < 2 ? m[i + 1] : m[3])) piece(x, flash[i % flash.length], quad(W / 2, H * .46, 2700, 330 + i * 60, -1.05 + i * .32 + (p - m[i]) * 1.5)); const th = -.52, n = [Math.sin(th), -Math.cos(th)], d = [Math.cos(th), Math.sin(th)]; [[-1, m[3]], [1, m[4]], [0, m[5]]].forEach(([s, a]) => { const e = land(p, a); if (e == null) return; const hh = s ? 1000 : mix(330, 420, g), c0 = s ? s * (hh / 2 + mix(190, 200, g)) : 0, o = (s || 1) * 1500 * e, cx = W / 2 - n[0] * c0 + d[0] * o, cy = H * .48 - n[1] * c0 + d[1] * o; piece(x, b, quad(cx, cy, 3400, hh, th), { shadow: 1 - g }); }); },
+  // a window opens behind the subject, showing other scenes for a blink each while it grows; the last one is the next scene
+  expand(x, b, p, L, g, W, H, { flash }) { const m = L.expand; let i = 0; m.forEach((a, j) => { if (p >= a) i = j; }); if (p < m[0]) return; const q = out(k(p, m[0], .5)), w = mix(mix(420, 900, q), W + 20, g), h = mix(mix(560, 1420, q), H + 20, g), cy = mix(H * .47, H / 2, g); piece(x, i < 4 ? flash[i % flash.length] : b, rect(W / 2 - w / 2, cy - h / 2, w, h), { shadow: 1 - g }); },
+  pip(x, b, p, L, g, W, H, { flash }) { [[300, 610, .46, flash[0]], [780, 1190, .46, flash[1]], [W / 2, H * .47, .7, b]].forEach(([cx, cy, s, img], i) => { const a = L.pip[i]; if (p < a) return; const e = back(k(p, a, .12)), z = i === 2 ? mix(s * e, 1.004, g) : s * e; if (z < .02) return; const w = W * z, h = H * z, X = i === 2 ? mix(cx, W / 2, g) : cx, Y = i === 2 ? mix(cy, H / 2, g) : cy; piece(x, img, rect(X - w / 2, Y - h / 2, w, h), { frame: 11 * (1 - g), shadow: 1 - g, box: [X - w / 2, Y - h / 2, w, h] }); }); },
+  cutout(x, b, p, L, g, W, H) { const q = out(k(p, L.cutout[1], .4)); if (q > 0) { const w = (W + 20) * q; piece(x, b, rect(W / 2 - w / 2, 0, w, H), { shadow: 1 - q }); } },
 };
-function whip(x, a, b, p, W) { // whole picture whips sideways with a real smear
-  const e = p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2, v = Math.sin(p * Math.PI) ** 2 * 300, n = 32; for (let i = 0; i < n; i++) { x.globalAlpha = 1 / (i + 1); const d = -e * W + (i / (n - 1) - .5) * v; x.drawImage(a, d, 0); x.drawImage(b, W + d, 0); if (d > 0) x.drawImage(a, d - W, 0); if (d < -W) x.drawImage(b, 2 * W + d, 0); } x.globalAlpha = 1;
+// sideways smear of any layer
+export function smear(x, img, dx, v, dy = 0) {
+  if (Math.abs(v) < 6) { x.drawImage(img, dx, dy); return; } const N = 6, c = smear.c ??= [0, 1].map(() => document.createElement('canvas')), pass = (cv, src, span, ox, oy) => { if (cv.width !== img.width) { cv.width = img.width; cv.height = img.height; } const y = cv.getContext('2d'); y.globalAlpha = 1 / N; for (let i = 0; i < N; i++) { y.globalCompositeOperation = i ? 'lighter' : 'copy'; y.drawImage(src, ox + (i / (N - 1) - .5) * span, oy); } };
+  pass(c[0], img, v * 5 / 6, dx, dy); pass(c[1], c[0], v / 6, 0, 0); x.drawImage(c[1], 0, 0);
 }
-export function play(kind, x, a, b, p, col, extra) {
-  const W = a.width, H = a.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; if (p >= 1) return x.drawImage(b, 0, 0);
-  if (kind === 'blur' || kind === 'loop') return whip(x, a, b, p, W);
-  x.drawImage(a, 0, 0); x.fillStyle = `rgba(3,4,14,${.45 * out(k(p, 0, IN))})`; x.fillRect(0, 0, W, H); if (!KIND[kind]) throw Error('unknown transition ' + kind);
-  KIND[kind](x, b, p, col, W, H, extra);
+// layer(ctx, img, dx, dy, smear) with the shadow it throws on everything behind it
+export function subject(x, L, dx = 0, dy = 0, v = 0, a = 1) { if (a <= 0) return; x.save(); x.globalAlpha = .62 * a; x.drawImage(L.shadow, dx + 26, dy + 40, L.fg.width, L.fg.height); x.globalAlpha = a; Math.abs(v) > 12 ? smear(x, L.fg, dx, v, dy) : x.drawImage(L.fg, dx, dy); x.restore(); }
+// A and B are { bg, fg, full, shadow }: the place, the subject cut out, both together, the subject's soft shadow
+export function play(kind, x, A, B, p, TR, o) {
+  const W = A.bg.width, H = A.bg.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
+  if (kind === 'blur' || kind === 'loop') { // the place whips past first, the subjects follow a beat later, faster
+    const e = u => u < .5 ? 8 * u ** 4 : 1 - (2 - 2 * u) ** 4 / 2, f = kind === 'loop' ? p : k(p, .2, .62), v = (u, d = .03) => (e(cl(u + d)) - e(cl(u - d))) * W, u2 = cl(f * 1.12 - .06);
+    const s1 = -e(f) * W, v1 = v(f); smear(x, A.bg, s1, v1); smear(x, B.bg, W + s1, v1); const s2 = -e(u2) * W * 1.35, v2 = v(u2) * 1.35; if (s2 > -W * 1.3) subject(x, A, s2, 0, v2); if (s2 < -20) subject(x, B, W * 1.35 + s2, 0, v2); return;
+  }
+  const L = TR.lands, g = io(k(p, TR.join, .96 - TR.join)); x.drawImage(A.bg, 0, 0); if (!KIND[kind]) throw Error('unknown transition ' + kind);
+  const back2 = q => { if (o.man) return x.translate(0, 190 * q); const s = mix(1, o.keep ? 1 : .8, q); x.translate(W / 2 * (1 - s), 860 * (1 - s)); x.scale(s, s); }; // the old subject takes a step back (or ducks, if it fills the frame), so the pieces behind it can be read
+  KIND[kind](x, kind === 'cutout' || p > TR.swap ? B.bg : B.full, p, L, g, W, H, o);
+  if (kind === 'cutout') { // three cut-outs of the presenter climb up in steps in front of the old subject, then the outer two fold in behind
+    const st = a => 1500 * (1 - back(k(p, a, .2))); if (p < .62) subject(x, A, 0, 0, 0); [[-1, L.cutout[1]], [1, L.cutout[2]], [0, L.cutout[0]]].forEach(([s, a]) => { if (p < a || (s && g >= 1)) return; const z = s ? mix(.8, 1, g) : 1; x.save(); x.translate(W / 2 + s * 345 * (1 - g), H + st(a)); x.scale(z, z); x.translate(-W / 2, -H); subject(x, B); x.restore(); }); return;
+  }
+  // the hand-over: the new subject lands in front, the old one drops away behind it
+  const sw = TR.swap, n = k(p, sw, .16), side = o.side; const q = k(p, sw + .03, .13);
+  if (q < 1) { x.save(); back2(io(k(p, 0, .16))); o.rise ? subject(x, A, 0, 1700 * q ** 2) : subject(x, A, -side * 1300 * q ** 2, 0, side * 330 * q); x.restore(); }
+  if (n > 0) { x.save(); const z = o.rise ? 1 : mix(.72, 1, back(n)); x.translate(W / 2 * (1 - z), 860 * (1 - z)); x.scale(z, z); subject(x, B, 0, o.rise ? 1500 * (1 - back(n)) : 0); x.restore(); }
 }
 // opening: presenter alone on black, then the place flashes on. t = seconds from the flash (negative before it)
-export function reveal(x, t, scene, man) {
-  const W = x.canvas.width, H = x.canvas.height; if (t < 0) { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); man(x); return; }
-  scene(); const f = 1 - k(t, 0, .42); if (f <= 0) return; const c = x.canvas, z = 1 + .5 * f; x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .8 * f; x.filter = `blur(${(30 * f).toFixed(1)}px)`; x.drawImage(c, W / 2 * (1 - z), H / 2 * (1 - z), W * z, H * z); x.filter = 'none'; x.globalAlpha = .55 * f * f; x.fillStyle = '#cfe6ff'; x.fillRect(0, 0, W, H); x.restore(); man(x);
+export function reveal(x, t, L, flash) {
+  const W = x.canvas.width, H = x.canvas.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; if (t < 0) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); L.solo(x); return; }
+  x.drawImage(L.bg, 0, 0); const f = 1 - k(t, 0, .3); if (f > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .9 * f; const z = 1 + .3 * f; smear(x, L.bg, W / 2 * (1 - z) * .4, 420 * f); x.restore(); }
+  // a band behind the presenter flashes what is coming up
+  [[.42, 300], [.52, 620], [.62, 1000]].forEach(([a, h], i) => { if (t >= a && t < a + .075) piece(x, flash[i % flash.length], rect(-10, H * .45 - h / 2, W + 20, h)); }); subject(x, L);
 }

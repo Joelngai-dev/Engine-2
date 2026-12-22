@@ -72,14 +72,15 @@ def tick(f=2600): x = tt(.05); return np.sin(2 * np.pi * f * x) * np.exp(-x * 13
 def clack(): x = tt(.12); return (np.sin(2 * np.pi * 190 * x) * np.exp(-x * 45) + .5 * hp(rng.standard_normal(len(x)), 2500) * np.exp(-x * 110)) * .7
 TR = json.load(open(HERE + "/transitions.json")); D = TR["seconds"]
 first = {"too-high": 2, "discount": 3, "never-real": 4, "discount-chat": 5, "hands-off": 7, "compared-to-what": 8, "calm-question": 9, "three-rules": 10, "iceberg": 11, "not-sure": 13, "cut-the-price": 14, "closed-the-deal": 15, "what-scared-them": 16, "two-flags": 17, "which-one": 18}
-steps = {"triple": [0, .07, .14], "blinds": [i * .035 for i in range(8)], "pip": [0, .12, .24], "diamonds": [i * .022 for i in range(10)], "slices": [i * .04 for i in range(5)], "slice": [0, .06], "expand": [0], "lattice": [0, .06, .12], "cutout": [0, .1, .16]}
 seen = set()
 for name, kind in TR["into"].items():
     D = TR["repeat_seconds"] if kind in seen else TR["seconds"]; seen.add(kind)
-    i = first[name]; t0 = S(i) - 2 / 30; cut = t0 - float(np.clip(t0 - S(i - 1) - (slots[i - 1][1] - slots[i - 1][0]) + .12, .16, .34)); at(fx, cut - (.05 if kind != "blur" else -.08), whoosh(.34 if kind == "blur" else .42), .75 if kind == "blur" else .45)
+    i = first[name]; t0 = S(i) - 2 / 30; cut = t0 - TR["lead"] * D / TR["seconds"]  # same clock as main.js
+    if kind == "blur": at(fx, cut + .5 * D - .2, whoosh(.4), .75)
+    else: at(fx, cut + TR["swap"] * D - .12, whoosh(.4), .5)  # the new subject steps in front
     if kind != "blur":
-        for n, q in enumerate(steps[kind]): at(fx, cut + q * D, pop(430 + 90 * n) if kind in ("pip", "cutout") else tick(1900 + 140 * n), .3)
-        at(fx, cut + .9 * D, clack(), .45)
+        for n, q in enumerate(TR["lands"][kind]): at(fx, cut + q * D, pop(430 + 90 * n) if kind in ("pip", "cutout") else tick(1900 + 140 * n), .38)
+        at(fx, cut + .95 * D, clack(), .45)
 at(fx, T(1, "red"), thud(), .8); at(fx, T(1, "red"), shine(), .6); at(fx, END - .5, whoosh(.45), .7)
 for t0 in (T(1, "red"), T(1, "nobody"), T(2, "too"), T(3, "discount"), T(4, "never"), T(5, "ten"), T(6, "twenty"), T(7, "leave"), T(8, "compared"), T(9, "calm"), T(10, "one"), T(12, "don't"), T(13, "often"), T(14, "easy"), T(16, "find"), T(17, "red"), T(17, "green"), T(18, "cutting"), T(19, "cutting")): at(fx, t0 - .04, buzz(), .8)
 for t0 in (T(1, "nobody"), T(3, "discount"), T(5, "ten"), T(6, "twenty"), T(7, "price"), T(15, "closed")): at(fx, t0, thud(), .9)

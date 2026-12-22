@@ -1,11 +1,38 @@
 {
-  "seconds": 0.76,
-  "repeat_seconds": 0.54,
+  "seconds": 1.06,
+  "repeat_seconds": 0.88,
+  "lead": 0.54,
+  "swap": 0.56,
+  "join": 0.66,
   "opening": "reveal",
   "into": {
-    "too-high": "slices", "discount": "blur", "never-real": "expand", "discount-chat": "pip", "hands-off": "slice",
-    "compared-to-what": "lattice", "calm-question": "diamonds", "three-rules": "triple", "iceberg": "expand", "not-sure": "blinds",
-    "cut-the-price": "blur", "closed-the-deal": "diamonds", "what-scared-them": "slice", "two-flags": "cutout", "which-one": "blinds"
+    "too-high": "slices",
+    "discount": "blur",
+    "never-real": "expand",
+    "discount-chat": "pip",
+    "hands-off": "slice",
+    "compared-to-what": "lattice",
+    "calm-question": "diamonds",
+    "three-rules": "triple",
+    "iceberg": "expand",
+    "not-sure": "blinds",
+    "cut-the-price": "blur",
+    "closed-the-deal": "diamonds",
+    "what-scared-them": "slice",
+    "two-flags": "cutout",
+    "which-one": "blinds"
   },
-  "ending": "loop"
+  "ending": "loop",
+  "lands": {
+    "triple": [0.02, 0.18, 0.34],
+    "blinds": [0.02, 0.1, 0.18, 0.26, 0.34, 0.42],
+    "pip": [0.02, 0.18, 0.36],
+    "diamonds": [0.02, 0.08, 0.14, 0.2, 0.26, 0.32, 0.38],
+    "slices": [0.02, 0.09, 0.16, 0.23, 0.3, 0.37, 0.44],
+    "slice": [0.02, 0.1, 0.18, 0.3, 0.38, 0.46],
+    "expand": [0.02, 0.1, 0.18, 0.26, 0.36],
+    "lattice": [0.02, 0.09, 0.16, 0.23, 0.3, 0.37, 0.44],
+    "cutout": [0.04, 0.2, 0.36],
+    "blur": [0.36]
+  }
 }

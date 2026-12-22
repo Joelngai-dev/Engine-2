@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const W = 1080, H = 1920, FPS = 30;
 await Promise.all(['100px Anton', 'italic 900 88px Poppins', '700 40px Poppins'].map(f => document.fonts.load(f)));
-const P = await import('./props.js'), { C } = P, { play, reveal } = await import('./transitions.js'), TR = await (await fetch('transitions.json')).json();
+const P = await import('./props.js'), { C } = P, { play, reveal, subject } = await import('./transitions.js'), { place } = await import('./places.js'), TR = await (await fetch('transitions.json')).json();
 const lines = await (await fetch('timing.json')).json(), END = lines.end;
 const WT = lines.words;
 const me = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'presenter.png'; });
@@ -111,43 +111,42 @@ add(S0(18), C.blue, 'which-one', s => { const cd = [P.card(2.66, 4.9, C.green, [
 // ---------- frame
 const [bl, bx] = cv(270, 480), [cA, xA] = cv(), [cB, xB] = cv(), [out2, X] = cv(); document.body.append(out2);
 const punch = t => { let v = 0; for (const l of lines.lines) if (t >= l.slot[0]) v = Math.exp(-(t - l.slot[0]) * 6); return v; };
-const [rf, rx] = cv(270, 480), FL = 1590; // floor line
-function floor(x, col, t) { // scrolling neon grid
-  x.save(); x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); x.rect(0, FL, W, H - FL); x.clip(); const n = 9, ph = (t * .55) % 1;
-  for (let i = 0; i < n; i++) { const z = (i + ph) / n, y = FL + (H - FL) * z ** 2.2; x.globalAlpha = .5 * z; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
-  for (let i = -14; i <= 14; i++) { const g = x.createLinearGradient(0, FL, 0, H); g.addColorStop(0, col + '08'); g.addColorStop(1, col + '78'); x.globalAlpha = 1; x.strokeStyle = g; x.beginPath(); x.moveTo(W / 2 + i * 60, FL); x.lineTo(W / 2 + i * 290, H); x.stroke(); } x.restore();
-  const g = x.createLinearGradient(0, FL - 70, 0, FL + 70); g.addColorStop(0, col + '00'); g.addColorStop(.5, col + '38'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, FL - 70, W, 140);
-}
 function dust(x, col, t) { x.save(); for (let i = 0; i < 34; i++) { const h = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5; return v - Math.floor(v); }, z = .3 + .7 * h(1), X = (h(2) * 1300 + t * 26 * z * (h(3) > .5 ? 1 : -1) + 2600) % 1300 - 110, Y = (h(4) * 2100 - t * 48 * z + 21000) % 2100 - 90; x.globalAlpha = (.25 + .4 * h(5)) * z * (.6 + .4 * Math.sin(t * 3 + i)); x.fillStyle = i % 3 ? col : '#fff'; x.shadowColor = col; x.shadowBlur = 16; x.beginPath(); x.arc(X, Y, 2 + 4.5 * z, 0, 7); x.fill(); } x.restore(); }
 function brackets(x, col, top, a) { if (a <= 0) return; const L = 40, Rr = W - 40, B = 1560, n = 92; x.save(); x.globalAlpha = a; x.lineCap = x.lineJoin = 'round'; for (const [bl, lw, c] of [[30, 13, col], [10, 11, col], [0, 4, '#ffffffe0']]) { x.shadowColor = col; x.shadowBlur = bl; x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); for (const [X, Y, dx, dy] of [[L, top, 1, 1], [Rr, top, -1, 1], [L, B, 1, -1], [Rr, B, -1, -1]]) { x.moveTo(X + dx * n, Y); x.lineTo(X, Y); x.lineTo(X, Y + dy * n); } x.stroke(); } x.restore(); }
-export function scene(i, t, x, clean, noMan) {
-  const s = SC[i]; if (!s.stage) { s.stage = stage(); s.up = s.build(s.stage); s.stage.traverse(o => { if (o.isMesh && [].concat(o.material)[0].isMeshStandardMaterial) o.castShadow = o.receiveShadow = true; }); } s.up(t, clean);
-  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(backdrop(s.col), 0, 0); if (!s.noFloor) floor(x, s.col, t); dust(x, s.col, t);
-  let one = 1, sa = 0, sr; if (s.sign) { const [rows, at] = s.sign(t); sr = rows; one = rows.length === 1; sa = flicker(t, at - .05); sr.at = at; } if (!clean && !s.over) brackets(x, sr?.[0][1] ?? s.col, one ? 500 : 628, .85 * k(t, s.t0, .25));
+const PLACE = { 'hook': 'street', 'too-high': 'shop', 'discount': 'tunnel', 'never-real': 'theatre', 'discount-chat': 'office', 'hands-off': 'vault', 'compared-to-what': 'hall', 'calm-question': 'lake', 'three-rules': 'arena', 'iceberg': 'polar', 'not-sure': 'corridor', 'cut-the-price': 'day', 'closed-the-deal': 'podium', 'what-scared-them': 'forest', 'two-flags': 'dusk', 'which-one': 'doors' };
+// one scene as separate layers: bg = the place, fg = the subject cut out, full = both, shadow = what the subject throws behind it
+const mkL = () => { const L = {}; [L.bg, L.xb] = cv(); [L.fg, L.xf] = cv(); [L.full, L.xu] = cv(); [L.shadow, L.xs] = cv(270, 480); return L; };
+const LA = mkL(), LB = mkL();
+function layers(L, i, t, o = {}) {
+  const s = SC[i]; if (!s.stage) { s.stage = stage(); s.up = s.build(s.stage); s.stage.traverse(o => { if (o.isMesh && [].concat(o.material)[0].isMeshStandardMaterial) o.castShadow = o.receiveShadow = true; }); } s.up(t, o.clean);
+  for (const x of [L.xb, L.xf, L.xu, L.xs]) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
+  L.xf.clearRect(0, 0, W, H); place(L.xb, PLACE[s.name], t - s.t0); dust(L.xb, s.col, t);
   const pk = punch(t); cam.position.set(Math.sin(t * .8) * .55, .16 * Math.sin(t * .9), 20 - .25 * cl(t - s.t0, 0, 4) - .85 * pk); cam.lookAt(0, 0, 0); R.render(s.stage, cam);
-  bx.clearRect(0, 0, 270, 480); bx.filter = 'blur(7px)'; bx.drawImage(R.domElement, 0, 0, 270, 480); bx.filter = 'none'; x.save(); x.globalAlpha = .55; x.drawImage(bl, 0, 0, W, H); x.restore();
-  if (!s.noFloor) { rx.globalCompositeOperation = 'source-over'; rx.clearRect(0, 0, 270, 480); rx.save(); rx.translate(0, FL / 2); rx.scale(1, -1); rx.drawImage(bl, 0, 0); rx.restore(); rx.globalCompositeOperation = 'destination-in'; const g = rx.createLinearGradient(0, FL / 4 - 6, 0, 480); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); rx.fillStyle = g; rx.fillRect(0, 0, 270, 480); x.save(); x.beginPath(); x.rect(0, FL - 20, W, H); x.clip(); x.globalAlpha = .55; x.drawImage(rf, 0, 0, W, H); x.restore(); } // soft reflection
-  x.drawImage(R.domElement, 0, 0);
-  x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .16; x.drawImage(bl, 0, 0, W, H); x.restore();
-  if (sr && !clean && sa > 0) { const z = 1 + .07 * Math.exp(-Math.max(0, t - sr.at) * 14); x.save(); x.globalAlpha = sa; x.translate(W / 2, 330); x.scale(z, z); x.translate(-W / 2, -330); x.drawImage(sign(sr, one ? 215 : 160), 0, 0); x.restore(); }
-  if (s.over && !clean && !noMan) s.over(x, t);
-  if (s.flash) { const d = t - s.flash(); if (d >= 0 && d < .18) { x.fillStyle = `rgba(255,255,255,${.6 * (1 - d / .18)})`; x.fillRect(0, 0, W, H); } }
+  bx.clearRect(0, 0, 270, 480); bx.filter = 'blur(7px)'; bx.drawImage(R.domElement, 0, 0, 270, 480); bx.filter = 'none'; const x = L.xf; x.globalAlpha = .4; x.drawImage(bl, 0, 0, W, H); x.globalAlpha = 1; x.drawImage(R.domElement, 0, 0); if (s.over && !o.clean) s.over(x, t);
+  const q = L.xs; q.clearRect(0, 0, 270, 480); q.filter = 'blur(9px)'; q.drawImage(L.fg, 0, 0, 270, 480); q.filter = 'none'; q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, 270, 480); q.globalCompositeOperation = 'source-over';
+  L.solo = y => { if (s.over) s.over(y, t); }; if (o.full) { L.xu.drawImage(L.bg, 0, 0); subject(L.xu, L); } return L;
 }
+// sign and corner brackets, always on top of the pictures
+function neon(x, i, t, a = 1) { const s = SC[i]; if (!s.sign || a <= 0) return; const [rows, at] = s.sign(t), one = rows.length === 1, sa = flicker(t, at - .05); x.save(); x.globalAlpha = a; if (!s.over) brackets(x, rows[0][1], one ? 500 : 628, .85 * a * k(t, s.t0, .25)); if (sa > 0) { const z = 1 + .07 * Math.exp(-Math.max(0, t - at) * 14); x.globalAlpha = sa * a; x.translate(W / 2, 330); x.scale(z, z); x.translate(-W / 2, -330); x.drawImage(sign(rows, one ? 215 : 160), 0, 0); } x.restore(); }
+const white = (x, i, t) => { const s = SC[i]; if (s.flash) { const d = t - s.flash(); if (d >= 0 && d < .18) { x.fillStyle = `rgba(255,255,255,${.6 * (1 - d / .18)})`; x.fillRect(0, 0, W, H); } } };
 const idx = t => { let i = 0; SC.forEach((s, j) => { if (t >= s.t0) i = j; }); return i; };
-// each cut starts in the pause before the new line, so the new picture is up as its first words land
-const used = {},  [cC, xC] = cv(), LAST = i => Math.max(...lines.lines.filter(l => l.slot[1] <= SC[i].t0 + .02).map(l => l.slot[1]));
-SC.forEach((s, i) => { if (i) { const kd = TR.into[s.name]; s.D = used[kd] ? TR.repeat_seconds : TR.seconds; used[kd] = 1; } if (i) s.cut = s.t0 - cl(s.t0 - LAST(i) + .12, .16, .34); });
-const tint = (x, col, p) => { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'screen'; x.globalAlpha = .34 * (1 - io(cl((p - .55) / .45))); x.fillStyle = col; x.fillRect(0, 0, W, H); x.restore(); };
-const hook = (x, t) => reveal(x, t - FLASH, () => scene(0, t, x), y => man(y, 0, 0, 1 + .012 * t + .025 * punch(t)));
+// a still of any scene at its fullest, for the quick flashes
+const snap = i => once('snap' + i, () => { const L = layers(mkL(), i, SC[i].t0 + .72 * ((SC[i + 1]?.t0 ?? END) - SC[i].t0), { full: true }); return L.full; }), named = (...n) => n.map(q => snap(SC.findIndex(s => s.name === q)));
+const FLASH_IN = { 'slice': ['which-one', 'calm-question', 'closed-the-deal'], 'expand': ['compared-to-what', 'closed-the-deal', 'hands-off', 'three-rules'], 'pip': ['calm-question', 'iceberg'] }, used = {};
+// a cut runs while the old line finishes: the old subject stays in front, so nothing being said is covered
+SC.forEach((s, i) => { if (!i) return; const kd = TR.into[s.name]; s.D = used[kd] ? TR.repeat_seconds : TR.seconds; s.cut = s.t0 - TR.lead * (s.D / TR.seconds); used[kd] = 1; });
+const hook = (x, t, L) => reveal(x, t - FLASH, layers(L, 0, t), t > FLASH + .4 && t < FLASH + .72 ? named('hands-off', 'closed-the-deal', 'which-one') : []);
 window.frame = (n, q = .93) => {
   const t = n / FPS, j = SC.findIndex((s, i) => i && t >= s.cut && t < s.cut + s.D), LD = .5, lp = (t - (END - LD)) / LD;
-  if (j > 0) { const s = SC[j], p = (t - s.cut) / s.D, kind = TR.into[s.name]; j === 1 ? hook(xA, t) : scene(j - 1, t, xA); scene(j, t, xB); const e = {}; if (kind === 'cutout') { scene(j, t, xC, false, true); tint(xC, s.col, p); e.behind = cC; e.man = (x, dx, dy, z) => man(x, dx, dy, z * (1 + .012 * (t - S0(17) - .4) + .025 * punch(t))); } else if (kind !== 'blur') tint(xB, s.col, p); play(kind, X, cA, cB, p, s.col, e); }
-  else if (idx(t) === 0) hook(X, t); else scene(idx(t), t, X);
-  if (lp >= 0) { xA.setTransform(1, 0, 0, 1, 0, 0); xA.globalAlpha = 1; xA.drawImage(out2, 0, 0); hook(xB, 0); play(TR.ending, X, cA, cB, cl(lp + 1 / FPS / LD), C.cyan); } // whips back into the first frame, so it loops
+  if (j > 0) { const s = SC[j], p = (t - s.cut) / s.D, kind = TR.into[s.name], flash = FLASH_IN[kind] ? named(...FLASH_IN[kind].filter(n => n !== s.name && n !== SC[j - 1].name)) : []; layers(LA, j - 1, t); layers(LB, j, Math.max(t, s.t0 + .42), { full: true });
+    play(kind, X, LA, LB, p, TR, { flash, man: !!SC[j - 1].over, keep: ['never-real', 'iceberg', 'cut-the-price'].includes(SC[j - 1].name), side: j % 2 ? 1 : -1, rise: ['blinds', 'diamonds', 'lattice', 'slices'].includes(kind) }); const c = TR.swap; neon(X, j - 1, t, 1 - k(p, .06, .1)); if (p > c) neon(X, j, t); white(X, j, t); }
+  else if (idx(t) === 0) { hook(X, t, LA); if (t >= FLASH) neon(X, 0, t); }
+  else { const i = idx(t), L = layers(LA, i, lp >= 0 ? t : Math.max(t, SC[i].t0 + .42)); X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; if (lp < 0) { X.drawImage(L.bg, 0, 0); subject(X, L); neon(X, i, t); white(X, i, t); }
+    else { const p = cl(lp + 1 / FPS / LD), B = layers(LB, 0, 0); B.xb.fillStyle = '#000'; B.xb.fillRect(0, 0, W, H); B.xf.clearRect(0, 0, W, H); B.solo(B.xf); play(TR.ending, X, L, B, p, TR, {}); neon(X, i, t, 1 - k(p, .1, .25)); if (p >= 1) { X.fillStyle = '#000'; X.fillRect(0, 0, W, H); B.solo(X); } } } // whips back into the first frame, so it loops
   X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; if (lp < 0) captions(X, t);
   return out2.toDataURL('image/jpeg', q);
 };
-window.clean = (name, dt) => { const i = SC.findIndex(s => s.name === name), s = SC[i]; scene(i, s.t0 + dt, X, true); return out2.toDataURL('image/jpeg', .93); };
+window.clean = (name, dt) => { const i = SC.findIndex(s => s.name === name), s = SC[i]; const L = layers(LA, i, s.t0 + dt, { clean: true }); X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.drawImage(L.bg, 0, 0); subject(X, L); white(X, i, s.t0 + dt); return out2.toDataURL('image/jpeg', .93); };
 window.info = () => ({ frames: Math.round(END * FPS), scenes: SC.map((s, i) => ({ name: s.name, t0: s.t0, t1: SC[i + 1]?.t0 ?? END, cut: s.cut, kind: i ? TR.into[s.name] : TR.opening })), signs: [] });
 window.K = { P, C, THREE, R, cam, stage, cv, sign, backdrop, lit, W, H };
 window.ready = true;
