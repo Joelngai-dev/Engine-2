@@ -41,7 +41,8 @@ export function play(kind, x, A, B, p, TR, o) {
     const s1 = -e(f) * W, v1 = v(f); smear(x, A.bg, s1, v1); smear(x, B.bg, W + s1, v1); const s2 = -e(u2) * W * 1.35, v2 = v(u2) * 1.35; if (s2 > -W * 1.3) subject(x, A, s2, 0, v2); if (s2 < -20) subject(x, B, W * 1.35 + s2, 0, v2); return;
   }
   const L = TR.lands, g = io(k(p, TR.join, .96 - TR.join)), far = io(k(p, .02, .34)); x.drawImage(A.bg, 0, 0);
-  if (far > 0) { const c = play.c ??= document.createElement('canvas'); c.width = 270; c.height = 480; const y = c.getContext('2d'), z = 1 + .07 * far; y.filter = 'blur(3px)'; y.drawImage(A.bg, -8, -14, 286, 508); x.save(); x.globalAlpha = Math.min(1, far * 1.6); x.imageSmoothingQuality = 'high'; x.drawImage(c, W / 2 * (1 - z), H / 2 * (1 - z), W * z, H * z); x.globalAlpha = .34 * far; x.fillStyle = '#04050c'; x.fillRect(0, 0, W, H); x.restore(); } // it goes out of focus, so the pieces stand off it if (!KIND[kind]) throw Error('unknown transition ' + kind);
+  if (far > 0) { const c = play.c ??= document.createElement('canvas'); c.width = 270; c.height = 480; const y = c.getContext('2d'), z = 1 + .07 * far; y.filter = 'blur(3px)'; y.drawImage(A.bg, -8, -14, 286, 508); x.save(); x.globalAlpha = Math.min(1, far * 1.6); x.imageSmoothingQuality = 'high'; x.drawImage(c, W / 2 * (1 - z), H / 2 * (1 - z), W * z, H * z); x.globalAlpha = .34 * far; x.fillStyle = '#04050c'; x.fillRect(0, 0, W, H); x.restore(); } // it goes out of focus, so the pieces stand off it
+  if (!KIND[kind]) throw Error('unknown transition ' + kind);
     KIND[kind](x, kind === 'cutout' || p > TR.swap ? B.bg : B.full, p, L, g, W, H, o);
   const w = k(p, .85, .15); if (w > 0 && w < 1) { x.save(); x.globalAlpha = Math.min(1, w * 5) * Math.min(1, (1 - w) * 4); smear(x, B.bg, 0, 300 * Math.sin(Math.PI * w)); x.restore(); } // a short whip as the pieces close
   if (kind === 'cutout') { // three cut-outs of the presenter climb up in steps in front of the old subject, then the outer two fold in behind
@@ -59,9 +60,9 @@ export function beat(x, kind, u, imgs) {
     { band: () => rect(-10, cy - [130, 300, 480, 680][i], W + 20, [260, 600, 960, 1360][i]), strip: () => rect([40, 290, 540, 760][i], -10, 280, H + 20), box: () => rect(W / 2 - [190, 290, 390, 480][i], cy - [280, 420, 560, 700][i], [380, 580, 780, 960][i], [560, 840, 1120, 1400][i]), spin: () => quad(W / 2, cy, 2700, [380, 440, 500, 560][i], [-1.0, -.45, .15, .7][i]) }[kind]][0]();
   piece(x, imgs[i % imgs.length], v);
 }
-// opening: presenter alone on black, then the place flashes on. t = seconds from the flash (negative before it)
+// opening: presenter, flags and sign on a dark red glow, then the place flashes on. t = seconds from the flash (negative before it)
 export function reveal(x, t, L, flash) {
-  const W = x.canvas.width, H = x.canvas.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; if (t < 0) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); L.solo(x); return; }
+  const W = x.canvas.width, H = x.canvas.height; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; if (t < 0) { L.night(x); x.drawImage(L.fg, 0, 0); return; }
   x.drawImage(L.bg, 0, 0); const f = 1 - k(t, 0, .3); if (f > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .9 * f; const z = 1 + .3 * f; smear(x, L.bg, W / 2 * (1 - z) * .4, 420 * f); x.restore(); }
   // a band behind the presenter flashes what is coming up
   [[.42, 300], [.52, 620], [.62, 1000]].forEach(([a, h], i) => { if (t >= a && t < a + .075) piece(x, flash[i % flash.length], rect(-10, H * .45 - h / 2, W + 20, h)); }); subject(x, L);

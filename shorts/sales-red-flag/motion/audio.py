@@ -85,6 +85,9 @@ rng = np.random.default_rng(4); fx, mu = np.zeros((N + SR * 3)), np.zeros((N + S
 bp = lambda x, a, b: sosfilt(butter(2, [a, b], "band", fs=SR, output="sos"), x); hp = lambda x, a: sosfilt(butter(2, a, "high", fs=SR, output="sos"), x); lp = lambda x, a: sosfilt(butter(2, a, "low", fs=SR, output="sos"), x)
 def at(b, t, x, g=1.):
     i = int(max(0, t) * SR); x = x[:max(0, len(b) - i)]; b[i:i + len(x)] += x * g
+lr = np.zeros(N + SR * 3)  # what makes effects come from the left (+) or the right (-)
+def pan(t, x, g, p):  # p from -1 left to 1 right, or a pair to travel between
+    at(fx, t, x, g); at(lr, t, x * -(np.linspace(*p, len(x)) if isinstance(p, tuple) else p), g * .85)
 def whoosh(d=.42): x = tt(d); n = rng.standard_normal(len(x)); m = np.sin(np.pi * x / d) ** 2; return (bp(n, 300, 1400) * (1 - x / d) + bp(n, 1400, 6000) * x / d) * m * .5
 def pop(f=620): x = tt(.1); return np.sin(2 * np.pi * (f * x + 900 * x ** 2 * 3)) * np.exp(-x * 42)
 def thud(): x = tt(.4); return np.sin(2 * np.pi * (48 * x + 9 * (1 - np.exp(-x * 26)))) * np.exp(-x * 11) + .25 * lp(rng.standard_normal(len(x)), 900) * np.exp(-x * 45)
@@ -102,10 +105,10 @@ seen = set()
 for name, kind in TR["into"].items():
     D = TR["repeat_seconds"] if kind in seen else TR["seconds"]; seen.add(kind)
     i = first[name]; t0 = S(i) - 2 / 30; cut = t0 - TR["lead"] * D / TR["seconds"]  # same clock as main.js
-    if kind == "blur": at(fx, cut + .5 * D - .2, whoosh(.4), .75)
-    else: at(fx, cut + TR["swap"] * D - .12, whoosh(.4), .5)  # the new subject steps in front
+    if kind == "blur": pan(cut + .5 * D - .2, whoosh(.4), .8, (1, -1))
+    else: pan(cut + TR["swap"] * D - .12, whoosh(.4), .5, (-.7, .7) if len(seen) % 2 else (.7, -.7))  # the new subject steps in front
     if kind != "blur":
-        for n, q in enumerate(TR["lands"][kind]): at(fx, cut + q * D, pop(430 + 90 * n) if kind in ("pip", "cutout") else tick(1900 + 140 * n), .38)
+        for n, q in enumerate(TR["lands"][kind]): pan(cut + q * D, pop(430 + 90 * n) if kind in ("pip", "cutout") else tick(1900 + 140 * n), .42, (n / 2.5 - 1) if kind == "blinds" else .75 * (-1) ** n)
         at(fx, cut + .95 * D, clack(), .45)
 at(fx, T(1, "red"), thud(), .8); at(fx, T(1, "red"), shine(), .6); at(fx, END - .5, whoosh(.45), .7)
 for t0 in (T(1, "red"), T(1, "nobody"), T(2, "too"), T(3, "discount"), T(4, "never"), T(5, "ten"), T(6, "twenty"), T(7, "leave"), T(8, "compared"), T(9, "calm"), T(10, "one"), T(12, "don't"), T(13, "often"), T(14, "easy"), T(16, "find"), T(17, "red"), T(17, "green"), T(18, "cutting"), T(19, "cutting")): at(fx, t0 - .04, buzz(), .8)
@@ -115,9 +118,15 @@ for t0 in (T(9, "calm"), T(17, "green"), T(8, "what")): at(fx, t0, shine(), .5)
 for t0 in (T(14, "cut"), T(18, "cutting") + .1, T(19, "cutting") + .1): at(fx, t0, snip(), .7)
 at(fx, T(4, "never"), glass(), .9); at(fx, T(4, "never"), thud(), .8); at(fx, T(15, "closed"), cash(), .7)
 for t0 in (T(1, "nobody"), T(2, "too"), T(5, "ten"), T(6, "twenty"), T(12, "don't"), T(13, "i'm"), T(14, "cut"), T(15, "closed"), T(17, "green"), T(19, "cutting")):  # quick windows behind the subject
-    for n in range(4): at(fx, t0 + n * .0675, tick(1500 + 260 * n), .55)
+    for n in range(4): pan(t0 + n * .0675, tick(1500 + 260 * n), .55, n / 1.5 - 1)
     at(fx, t0 - .05, whoosh(.24), .5)
 for t0 in (T(2, "too"), T(10, "one"), T(10, "no"), T(10, "no", 1), T(12, "real"), T(14, "cut"), T(16, "scared"), T(17, "red"), T(17, "green"), T(19, "cutting")): at(fx, t0, thud(), .7)
+# the sound of a few places, very low: wind over the ice and through the trees, a crowd when the deal closes
+def air(d, a, b, w): x = tt(d); return bp(rng.standard_normal(len(x)), a, b) * (.6 + .4 * np.sin(2 * np.pi * w * x)) * np.minimum(1, np.minimum(x / .25, (d - x) / .25))
+at(fx, S(11) - .2, air(S(13) - S(11), 250, 800, .9), .22); at(fx, S(16) - .2, air(S(17) - S(16), 200, 650, 1.3), .2)
+at(fx, T(15, "closed"), sum(air(S(16) - T(15, "closed") + .1, f, f * 1.7, 3 + i * 2.3) for i, f in enumerate((500, 900, 1500))), .22)
+for w in ("tells", "you", "that", "your", "price"): at(fx, T(2, w), pop(480 + 90 * ("tells", "you", "that", "your", "price").index(w)), .4)  # the price climbs
+for n, w in enumerate(("told", "them", "your", "first", "price", "was")): at(fx, T(4, w), tick(700 + 120 * n), .5); at(fx, T(4, w), thud(), .22 + .05 * n)
 def level(t):  # drums, bass, melody, brightness: the music follows the story
     if t < S(9) - .1: return 1, 1, 1, 1
     if t < S(10) - .06: return 0, 0, .7, .5      # the calm question: everything drops away
@@ -149,10 +158,14 @@ for bar in range(-2, 40):
         if q in (0, 3, 6, 8, 11, 14): y = tt(b / 4 * 1.4); at(mu, u, lp(saw(hz(c[0] - 12), y), 420) * np.exp(-y * 5), .6 * ba)
         if q % 2 == 1 or q == 0: y = tt(.3); m = c[(q // 2) % 3] + 24; at(mu, u, (np.sin(2 * np.pi * hz(m) * y) + .3 * np.sin(4 * np.pi * hz(m) * y)) * np.exp(-y * 13), .14 * me)
 i = int(last * SR); mu[i:] = 0; wide[i:] = 0; y = tt(1.6); at(mu, last, sum(np.sin(2 * np.pi * hz(m) * y) for m in (33, 45, 57, 60, 64)) * np.exp(-y * 3.2), .35); at(mu, last, thud(), .8)
+ph = ((np.arange(len(mu)) / SR - drop) % b); pump = np.where(np.arange(len(mu)) / SR < drop, 1, 1 - .45 * np.exp(-ph * 9)); mu *= pump; wide *= pump  # music breathes with the kick
+def hush(t, d=.2):  # a blink of silence right before a big word, so it hits harder
+    i, j, r = int((t - d) * SR), int((t - .01) * SR), int(.012 * SR); h = np.ones(len(mu)); h[i:j] = .04; h[i - r:i] = np.linspace(1, .04, r); h[j:j + r] = np.linspace(.04, 1, r); mu[:] *= h; wide[:] *= h
+for t0 in (T(1, "nobody"), T(4, "never"), T(12, "real"), T(14, "cut"), T(19, "or")): hush(t0)
 fx, mu = fx[:N], mu[:N]; f = int(.12 * SR); mu[-f:] *= np.linspace(1, 0, f); fx[-f:] *= np.linspace(1, 0, f); rms = lambda x: np.sqrt(np.mean(x ** 2))
 v = voice; env = np.convolve(np.abs(v), np.ones(4800) / 4800, "same"); on = np.clip(env / .05, 0, 1); duck = 1 - .5 * on
-g = rms(v) / rms(mu) * 10 ** (-16.5 / 20); fd = 1 - .62 * on; mu = mu - .6 * on * bp(mu, 900, 4500); fx = fx - .45 * on * bp(fx, 900, 5000);  # music and effects leave the band where words live
-mix = v + mu * g * duck + fx * fd * .12; wide = wide[:N] * g * duck; mix = np.tanh(mix * 1.0)
+g = rms(v) / rms(mu) * 10 ** (-16.5 / 20); fd = 1 - .62 * on; mu = mu - .6 * on * bp(mu, 900, 4500); fx = fx - .45 * on * bp(fx, 900, 5000); lr = lr[:N] - .45 * on * bp(lr[:N], 900, 5000);  # music and effects leave the band where words live
+mix = v + mu * g * duck + fx * fd * .12; wide = wide[:N] * g * duck + lr * fd * .5; mix = np.tanh(mix * 1.0)
 k = .8 / np.abs(mix).max(); (mix * k).astype(np.float32).tofile(work + "/mix.f32"); v.astype(np.float32).tofile(work + "/voice.f32")
 (np.stack([mix + wide, mix - wide], 1) * k).astype(np.float32).tofile(work + "/stereo.f32"); src = ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", work + "/stereo.f32"]
 c = "highpass=f=60,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=120"

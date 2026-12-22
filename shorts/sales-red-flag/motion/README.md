@@ -20,6 +20,8 @@ All pictures and clips are three.js objects from `props.js` and sets from `place
 - **Hits on big words:** `main.js`. `HITS` lists the words that shake and punch in, `BEATS` the words that flash other scenes behind the subject.
 - **How a transition moves:** `transitions.js`. Each one stacks real layers, back to front: the old place, cut-out pieces of the whole next scene, the old subject, the new subject. Captions stay on top.
 - **The place behind a scene:** the `PLACE` list in `main.js`; the 16 places are three.js sets in `places.js`.
+- **What moves in a place** (traffic, snow, fog, spotlights): `alive.js`.
+- **Coloured caption words:** `KEY` in `main.js`.
 - **An object:** `props.js`. **A card, sticker, icon or the cover:** `assets.js`.
 - **The music:** `level()` in `audio.py` sets drums, bass, melody and brightness for each part of the story.
 - **The words:** `../lines.json`, then make new voice takes and run `audio.py`. It checks each take against the script, retimes every scene and writes `timing.json`.
