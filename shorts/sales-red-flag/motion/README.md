@@ -15,6 +15,7 @@ All pictures and clips are three.js objects from `props.js` and sets from `place
 ## Change something
 - **A sign, colour or movement:** `main.js`, one `add(...)` block for each scene. Movements are tied to spoken words, for example `T(14, 'cut')` is the word "cut" in line 14.
 - **Which transition goes where:** `transitions.json`. Names: `slices`, `blur`, `expand`, `pip`, `slice`, `lattice`, `diamonds`, `triple`, `blinds`, `cutout`. Run `audio.py` again so the sounds follow. A kind used a second time plays faster (`repeat_seconds`). `lands` sets when each piece arrives, `swap` when the new subject steps in front and `join` when the pieces close up (all from 0 to 1 within one transition).
+- **The voice:** `clear()` in `audio.py`. It cleans each line, matches it to the `CLEAR` tone and evens out the loudness. The clearest take of each line is picked by itself, so more takes per line means a better voice.
 - **Pace:** `audio.py`. `PACE` is how fast the voice talks, `tight()` cuts the silences inside a line, and the gap between lines is set where `t` moves on. Everything on screen follows.
 - **Hits on big words:** `main.js`. `HITS` lists the words that shake and punch in, `BEATS` the words that flash other scenes behind the subject.
 - **How a transition moves:** `transitions.js`. Each one stacks real layers, back to front: the old place, cut-out pieces of the whole next scene, the old subject, the new subject. Captions stay on top.
